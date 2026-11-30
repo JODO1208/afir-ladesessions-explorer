@@ -1,0 +1,46 @@
+# Veröffentlicht die Seite auf GitHub Pages.
+# Seite (index.html) und Preistabelle (tariffs.json) kommen aus diesem Repo, die Live-Daten
+# (data.b64) aus dem Release "live-data" – der Mac überschreibt sie stündlich, ohne die
+# Git-Historie zu vergrößern, und stößt danach diesen Workflow an.
+name: Seite veröffentlichen
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Seite und Live-Daten zusammenstellen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p _site
+          cp index.html tariffs.json README.md _site/
+          touch _site/.nojekyll
+          gh release download live-data --pattern data.b64 --dir _site --clobber \
+            || echo "Noch keine Live-Daten im Release – Seite ohne data.b64."
+          ls -la _site
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
