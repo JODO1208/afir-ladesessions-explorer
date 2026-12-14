@@ -98,7 +98,7 @@ button { font: inherit; color: inherit; }
 /* ---------- Dock links ---------- */
 .dock { position: absolute; z-index: 4; top: var(--top); left: max(12px, env(safe-area-inset-left, 0px)); width: var(--dock-w);
   bottom: calc(12px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; overflow: hidden; }
-.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 8px; border-bottom: 1px solid var(--line); flex: none; }
+.tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 8px; border-bottom: 1px solid var(--line); flex: none; }
 .tabs button { border: 0; background: none; border-radius: 10px; padding: 7px 4px 6px; cursor: pointer; display: grid; justify-items: center; gap: 3px; font-size: 11.5px; font-weight: 600; color: var(--ink-2); }
 .tabs button svg { width: 18px; height: 18px; }
 .tabs button[aria-selected=true] { background: var(--accent-soft); color: var(--accent); }
@@ -216,6 +216,54 @@ svg.chart text { fill: var(--ink-2); font-family: var(--font-body); font-size: 1
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } .drawer, .mapctl, .maplegend, .dock { transition: none; } }
 
+/* ---------- Routenplaner ---------- */
+.places { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; align-items: center; }
+.place { position: relative; display: flex; align-items: center; }
+.place input { width: 100%; font: inherit; color: var(--ink); background: var(--raised); border: 1px solid transparent; border-radius: 10px; padding: 8px 38px 8px 32px; }
+.place input:focus { border-color: var(--accent); outline: none; background: var(--surface); }
+.place .pin { position: absolute; left: 10px; width: 12px; height: 12px; border-radius: 50%; border: 2.5px solid var(--surface); box-shadow: 0 0 0 1px var(--line-2); }
+.pin.a { background: var(--good); } .pin.b { background: var(--critical); border-radius: 50% 50% 50% 0; transform: rotate(-45deg); }
+.place .in-btn { position: absolute; right: 4px; width: 30px; height: 30px; border: 0; background: none; border-radius: 8px; cursor: pointer; display: grid; place-items: center; color: var(--ink-2); }
+.place .in-btn:hover { background: var(--accent-soft); color: var(--accent); }
+.swap { grid-row: span 2; width: 32px; height: 32px; }
+.rt-sug { grid-column: 1 / -1; display: grid; gap: 2px; padding: 4px; border-radius: 12px; background: var(--raised); }
+.rt-sug button { display: grid; gap: 0; text-align: left; border: 0; background: none; padding: 6px 9px; border-radius: 8px; cursor: pointer; }
+.rt-sug button:hover, .rt-sug button.on { background: var(--accent-soft); }
+.rt-sug .k { color: var(--muted); font-size: 12px; }
+details.more { border-top: 1px solid var(--line); padding-top: 10px; }
+details.more > summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--ink-2); }
+details.more[open] > summary { margin-bottom: 12px; }
+details.more > div { display: grid; gap: 14px; }
+.rcards { display: grid; gap: 6px; }
+.rcard { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; text-align: left; padding: 9px 11px; border-radius: 12px; border: 1.5px solid var(--line-2); background: var(--surface); cursor: pointer; }
+.rcard:hover { border-color: var(--accent); }
+.rcard.on { border-color: var(--accent); background: var(--accent-soft); }
+.rcard .t { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rcard .v { font-family: var(--font-display); font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; text-align: right; }
+.rcard .s { grid-column: 1 / -1; color: var(--ink-2); font-size: 12px; }
+.rcard .flag { font-size: 10.5px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .04em; }
+.tl { list-style: none; margin: 0; padding: 0; display: grid; }
+.tl > li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; position: relative; padding-bottom: 14px; }
+.tl > li:not(:last-child)::before { content: ""; position: absolute; left: 12px; top: 26px; bottom: 0; width: 2px; background: var(--line-2); }
+.tl .dot { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 12px; background: var(--accent); color: var(--accent-ink); position: relative; z-index: 1; }
+.tl .dot.a { background: var(--good); color: #fff; } .tl .dot.b { background: var(--critical); color: #fff; } .tl .dot.w { background: var(--u2); color: #1b1b1b; }
+.tl .h { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.tl .h b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl .h .time { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tl .s { color: var(--ink-2); font-size: 12.5px; }
+.linkish { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.linkish:hover { color: var(--accent); text-decoration: underline; }
+.stopbody { display: grid; gap: 5px; }
+.badge.good { background: color-mix(in srgb, var(--good) 16%, transparent); }
+.badge.warn { background: color-mix(in srgb, var(--u2) 22%, transparent); }
+.badge.bad { background: color-mix(in srgb, var(--critical) 16%, transparent); }
+details.alts > summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--accent); }
+details.alts .alt { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 8px; align-items: center; padding: 6px 8px; border-radius: 10px; background: var(--raised); margin-top: 4px; }
+details.alts .alt .s { grid-column: 1; }
+details.alts .alt .btn { grid-row: 1 / span 2; grid-column: 2; padding: 4px 9px; font-size: 12px; }
+.callout.warn { background: color-mix(in srgb, var(--u2) 20%, transparent); }
+.callout.warn svg { color: var(--u4); }
+
 /* ---------- Schmale Bildschirme: Dock wird zum Bottom-Sheet ---------- */
 @media (max-width: 820px) {
   :root { --dock-w: 0px; }
@@ -227,7 +275,8 @@ svg.chart text { fill: var(--ink-2); font-family: var(--font-body); font-size: 1
     bottom: calc(8px + env(safe-area-inset-bottom, 0px)); height: 42vh; }
   .dock.min { height: 64px; }
   .dock.min .pane { display: none; }
-  .tabs { grid-template-columns: repeat(5, 1fr); border-bottom: 0; }
+  .tabs { grid-template-columns: repeat(6, 1fr); border-bottom: 0; gap: 2px; padding: 6px; }
+  .tabs button { font-size: 10.5px; padding: 6px 2px 5px; }
   .tabs .mobile-only { display: grid; }
   .drawer { display: none; }
   .detail { left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); width: auto; top: auto;
@@ -269,11 +318,9 @@ svg.chart text { fill: var(--ink-2); font-family: var(--font-body); font-size: 1
         <button type="button" class="thumb" id="kmax" role="slider" aria-label="Ladeleistung bis" aria-valuemin="1" aria-valuemax="6"></button>
       </div>
     </div>
-    <div class="seg" role="group" aria-label="Fahrzeuge" id="vehicle" title="LKW-Standorte: Hinweise im Namen (z. B. Autohof, LKW, Milence), Megawatt-Stecker oder ab 600 kW. Große Lademengen: geschätzt ab 200 kWh je Ladevorgang.">
-      <button type="button" data-v="all" aria-pressed="true">Alle</button>
-      <button type="button" data-v="truck" aria-pressed="false">LKW-Standorte</button>
-      <button type="button" data-v="big" aria-pressed="false">Große Lademengen</button>
-    </div>
+    <label class="chip" id="vehicleChip" title="LKW-Standorte: Hinweise im Namen (z. B. Autohof, LKW, Milence), Megawatt-Stecker oder ab 600 kW. Große Lademengen: geschätzt ab 200 kWh je Ladevorgang.">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>
+      <select id="vehicle" aria-label="Standorte"><option value="all">Alle Standorte</option><option value="truck">Nur LKW-Standorte</option><option value="big">Nur große Lademengen</option></select></label>
     <span id="brandChip"></span>
     <button type="button" class="iconbtn" id="resetFilters" title="Alle Filter zurücksetzen" aria-label="Alle Filter zurücksetzen">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
@@ -283,6 +330,7 @@ svg.chart text { fill: var(--ink-2); font-family: var(--font-body); font-size: 1
 <aside class="dock glass" id="dock" aria-label="Werkzeuge">
   <div class="tabs" role="tablist" id="tabs">
     <button role="tab" data-tab="overview" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>Überblick</button>
+    <button role="tab" data-tab="route" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/></svg>Route</button>
     <button role="tab" data-tab="forecast" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Prognose</button>
     <button role="tab" data-tab="gaps" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 20.5 7v10L12 22 3.5 17V7z"/><path d="M12 8v4"/><circle cx="12" cy="15.5" r=".8" fill="currentColor"/></svg>Lücken</button>
     <button role="tab" data-tab="brands" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Betreiber</button>
@@ -391,6 +439,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   const nowParts = Object.fromEntries(fmtParts.formatToParts(new Date()).map(p => [p.type, p.value]));
 
   // ================================================================== Zustand
+  const SIM = /simul/i.test(D.meta.source);            // simulierte Belegung (Demo) oder echte Live-Daten
   const RULES0 = { ...D.meta.rules };
   const state = {
     region: -1, type: "all", pmin: 0, pmax: BOUNDS.length, brand: -1, station: -1, vehicle: "all",
@@ -600,7 +649,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   }
 
   // ---------------------------------------------------------------- Ebenen: Punkte, Sechsecke, Prognose
-  let grid = new Map(), drawnR = 2, raf = 0, lastShown = 0;
+  let grid = new Map(), drawnR = 2, raf = 0, lastShown = 0, ptAlpha = 1;
   const GRID = 12;
   function drawMap() { cancelAnimationFrame(raf); raf = requestAnimationFrame(drawNow); }
   function drawNow() {
@@ -610,8 +659,11 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     ctx.fillStyle = tilesOn ? C.land : C.water; ctx.fillRect(0, 0, cw, ch);
     if (tilesOn) drawTiles(); else drawVector(z);
     if (state.tab === "gaps") drawHexes();
+    const routeOn = state.tab === "route" && (RT.routes.length || RT.from || RT.to);
+    ptAlpha = state.tab === "gaps" ? 0.55 : routeOn && RT.routes.length ? 0.3 : 1;
     drawPoints(z);
     if (state.tab === "forecast") drawForecast();
+    if (routeOn) drawRoute(); else routeHits = [];
     if (state.station >= 0) { const i = stPoints[state.station][0], [sx, sy] = toScreen(X[i], Y[i]);
       ctx.beginPath(); ctx.arc(sx, sy, drawnR + 7, 0, 6.2832); ctx.lineWidth = 3; ctx.strokeStyle = C.accent; ctx.stroke();
       ctx.beginPath(); ctx.arc(sx, sy, drawnR + 10, 0, 6.2832); ctx.lineWidth = 1.5; ctx.strokeStyle = C.surface; ctx.stroke(); }
@@ -655,24 +707,24 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   function drawPoints(z) {
     const { vis, complete, lowest } = visibleClasses();
     if (z >= STATION_Z && state.tab !== "gaps") {
-      const n = drawStations(vis), low = lowest == null ? "–" : `${BOUNDS[lowest]} kW`;
-      $("status").innerHTML = `<b>${nf0.format(n)}</b> Ladeeinrichtungen im Ausschnitt · ${state.color === "live" ? "Zahl = jetzt freie Ladepunkte" : "Zahl = Ladepunkte"}, dunkler Rand = Schnelllader, violetter Ring = LKW-Hinweis` + (complete ? "" : ` · ab ${low}`);
+      ctx.globalAlpha = ptAlpha; const n = drawStations(vis); ctx.globalAlpha = 1;
+      const low = lowest == null ? "–" : `${BOUNDS[lowest]} kW`;
+      $("status").innerHTML = `<b>${nf0.format(n)}</b> Standorte im Ausschnitt${complete ? "" : ` · nur ab ${low}`}<br>Zahl = ${state.color === "live" ? "jetzt freie Ladepunkte" : "Ladepunkte"} · dunkler Rand = Schnelllader · violetter Ring = LKW-Hinweis`;
       return;
     }
     const r = Math.max(1.6, Math.min(7.5, 1.5 + Math.log2(Math.max(1, z)) * 0.95)); drawnR = r;
     const live = state.color === "live";
     const paths = Array.from({ length: live ? 4 : NB + 1 }, () => new Path2D()); grid = new Map(); let shown = 0;
-    const useArc = true;
     for (let pass = 0; pass < 2; pass++) for (let i = 0; i < N; i++) {
       if (!mask[i] || !vis[cls[i]] || ((pass === 0) === (cls[i] >= 4))) continue;
       const sx = X[i] * view.k + view.tx, sy = Y[i] * view.k + view.ty;
       if (sx < -r || sy < -r || sx > cw + r || sy > ch + r) continue;
       const p = paths[live ? P.now[i] : (noData[i] ? NB : bucketOf(P.util[i]))];
-      if (useArc) { p.moveTo(sx + r, sy); p.arc(sx, sy, r, 0, 6.2832); } else p.rect(sx - r, sy - r, 2 * r, 2 * r);
+      p.moveTo(sx + r, sy); p.arc(sx, sy, r, 0, 6.2832);
       const key = ((sx / GRID) | 0) * 8192 + ((sy / GRID) | 0); let cell = grid.get(key); if (!cell) grid.set(key, cell = []); cell.push(i);
       shown++;
     }
-    ctx.globalAlpha = state.tab === "gaps" ? 0.55 : 1;
+    ctx.globalAlpha = ptAlpha;
     // dünner dunkler Rand nur, wenn die Punkte groß genug sind – sonst wirkt die Gesamtansicht unruhig
     if (r >= 3 && shown < 25000) { ctx.lineWidth = 1.5; ctx.strokeStyle = C["pt-halo"]; paths.forEach(p => ctx.stroke(p)); }
     const LC = LIVE_COL();
@@ -680,8 +732,8 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     ctx.globalAlpha = 1;
     lastShown = shown;
     const low = lowest == null ? "–" : `${BOUNDS[lowest]} kW`;
-    $("status").innerHTML = complete ? `<b>${nf0.format(shown)}</b> Ladepunkte im Ausschnitt · alle Leistungen der Auswahl`
-      : `<b>${nf0.format(shown)}</b> Ladepunkte ab <b>${low}</b> · hineinzoomen zeigt kleinere Leistungen`;
+    $("status").innerHTML = complete ? `<b>${nf0.format(shown)}</b> Ladepunkte im Ausschnitt`
+      : `<b>${nf0.format(shown)}</b> Ladepunkte ab <b>${low}</b> · für kleinere Leistungen hineinzoomen`;
   }
   function pick(sx, sy) {
     const gx = (sx / GRID) | 0, gy = (sy / GRID) | 0; let best = -1, bd = (drawnR + 6) ** 2;
@@ -904,9 +956,10 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     hover(e.clientX, e.clientY);
   });
   function hover(x, y) {
+    if (state.tab === "route") { const h = routeHit(x, y); if (h) { canvas.style.cursor = "pointer"; showTip(`<b>${esc(stTitle(h.s))}</b><br>${esc(D.brands[ST.brand[h.s]])}<br>${esc(stationSummary(h.s).mix)}`, x, y); return; } }
     if (state.tab === "gaps") { const c = hexAt(x, y); if (c) { canvas.style.cursor = "pointer"; showTip(hexTip(c), x, y); return; } }
     const i = pick(x, y);
-    if (i < 0) { tip.hidden = true; canvas.style.cursor = state.tab === "forecast" ? "crosshair" : ""; return; }
+    if (i < 0) { tip.hidden = true; canvas.style.cursor = state.tab === "forecast" || (state.tab === "route" && (!RT.from || !RT.to)) ? "crosshair" : ""; return; }
     canvas.style.cursor = "pointer";
     const s = P.station[i], sum = stationSummary(s);
     const pr = shortPrice(s);
@@ -917,6 +970,14 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     pointers.delete(e.pointerId); if (pointers.size < 2) pinch = null; if (!pointers.size) canvas.classList.remove("dragging");
   };
   function click(x, y) {
+    if (state.tab === "route") {
+      const h = routeHit(x, y); if (h) { openStation(h.s); return; }
+      if (!RT.from || !RT.to) {                       // solange Start oder Ziel fehlt, setzt ein Tipp den Ort
+        const la = invY((y - view.ty) / view.k), lo = invX((x - view.tx) / view.k), town = nearestTown(la, lo);
+        setPlace(RT.from ? "to" : "from", { name: town ? "bei " + town : "Kartenpunkt", lat: la, lon: lo }); return; }
+      const i = pick(x, y); if (i >= 0) { openStation(P.station[i]); return; }
+      closeStation(); return;
+    }
     if (state.tab === "forecast") {
       const wx = (x - view.tx) / view.k, wy = (y - view.ty) / view.k;
       state.fc.lat = invY(wy); state.fc.lon = invX(wx); renderPane(); drawMap(); return;
@@ -953,6 +1014,12 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   document.addEventListener("click", e => { const b = e.target.closest?.("#colorMode [data-c]"); if (b) { state.color = b.dataset.c; renderLegend(); drawMap(); } });
   function renderLegend() {
     const L = $("maplegend");
+    $("status").hidden = state.tab === "route";
+    if (state.tab === "route") {
+      const dot = (bg, bd, t, r = 10) => `<span style="display:inline-flex;align-items:center;gap:5px"><i style="width:${r}px;height:${r}px;border-radius:50%;background:${bg};border:2px solid ${bd};display:inline-block"></i>${t}</span>`;
+      L.innerHTML = `<span class="t">Route</span><span class="legend-row" style="flex-wrap:wrap;gap:4px 10px;justify-content:flex-start">${dot(C.accent, C.surface, "Ladestopp", 12)}${dot(C.surface, C.accent, "Alternative", 9)}<span style="display:inline-flex;align-items:center;gap:5px"><i style="width:16px;height:4px;border-radius:2px;background:${C.muted};display:inline-block"></i>andere Route</span></span>`;
+      return;
+    }
     if (state.tab === "gaps") {
       const m = state.gaps.metric, cols = [0, .2, .4, .6, .8, 1].map(m === "util" ? util : gapc);
       const [t, a, b] = m === "util" ? ["Ø Auslastung je Feld", "0 %", "≥ 50 %"] : m === "count" ? ["Ladepunkte je Feld", "1", "≥ 300"] : ["Weg zum nächsten Schnelllader", "0 km", "≥ 25 km"];
@@ -982,6 +1049,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     renderLegend();
     const p = $("pane");
     if (state.tab === "overview") p.innerHTML = paneOverview();
+    else if (state.tab === "route") { p.innerHTML = paneRoute(); renderRouteResult(); }
     else if (state.tab === "forecast") p.innerHTML = paneForecast();
     else if (state.tab === "gaps") p.innerHTML = paneGaps();
     else if (state.tab === "brands") p.innerHTML = paneBrands();
@@ -998,28 +1066,31 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
       const st = P.station[i]; if (!seen[st]) { seen[st] = 1; nSt++; } if (P.truck[i] && !truckSt[st]) { truckSt[st] = 1; nTruck++; } }
     const n = nSel || 1;
     const k = (l, v, d, wide) => `<div class="kpi${wide ? " wide" : ""}"><span class="k">${l}</span><span class="v">${v}</span><span class="d">${d}</span></div>`;
-    return `<div><h2>Überblick</h2><p class="lead">${state.region >= 0 ? esc(D.regions[state.region]) : "Ganz Deutschland"}${state.brand >= 0 ? " · " + esc(D.brands[state.brand]) : ""} · ${spanText()}</p></div>
+    return `<div><h2>Überblick</h2><p class="lead">${state.region >= 0 ? esc(D.regions[state.region]) : "Ganz Deutschland"}${state.brand >= 0 ? " · " + esc(D.brands[state.brand]) : ""} · ${spanText()} gemessen</p></div>
       <div class="kpis">
-        ${k("Ladepunkte", nf0.format(nSel), `an ${nf0.format(nSt)} Ladeeinrichtungen`)}
-        ${k("Ø Auslastung", nD ? nf1.format(util / nD / 10) + " %" : "–", nNoData ? `${nf0.format(nD)} Ladepunkte mit Messdaten` : "Anteil der Zeit belegt")}
-        ${k("Sessions", nf0.format(ses), `${nf1.format(ses / n / DAYS)} je Ladepunkt und Tag`)}
-        ${k("Schnelllader", nf1.format(hpc / n * 100) + " %", `${nf0.format(hpc)} DC ab 150 kW`)}
-        ${k("Außer Betrieb", nD ? nf1.format(down / nD / 10) + " %" : "–", "Anteil der Zeit gestört")}
-        ${nowLive ? k("Jetzt frei", nf1.format(nowFree / nowLive * 100) + " %", `${nf0.format(nowFree)} von ${nf0.format(nowLive)} mit Live-Daten`) : k("DC-Anteil", nf1.format(dc / n * 100) + " %", `${nf0.format(dc)} Gleichstrom-Ladepunkte`)}
-        ${k("LKW-Standorte", nf0.format(nTruck), `${nf0.format(big)} große Ladevorgänge (geschätzt)`, true)}
+        ${k("Ladepunkte", nf0.format(nSel), `an ${nf0.format(nSt)} Standorten`)}
+        ${nowLive ? k("Jetzt frei", nf0.format(nowFree / nowLive * 100) + " %", `von ${nf0.format(nowLive)} mit Live-Status`) : k("Gleichstrom (DC)", nf0.format(dc / n * 100) + " %", `${nf0.format(dc)} Ladepunkte`)}
+        ${k("Ø belegt", nD ? nf1.format(util / nD / 10) + " %" : "–", nNoData ? `der Zeit · ${nf0.format(nD)} mit Messdaten` : "der Zeit")}
+        ${k("Ø gestört", nD ? nf1.format(down / nD / 10) + " %" : "–", "der Zeit außer Betrieb")}
+        ${k("Schnelllader", nf0.format(hpc), `DC ab 150 kW · ${nf0.format(hpc / n * 100)} %`)}
+        ${k("Ladevorgänge", nf1.format(ses / n / DAYS), "je Ladepunkt und Tag")}
       </div>
-      <div class="sect"><div class="sect-h"><h3>Top im Kartenausschnitt</h3><span class="hint" id="toph"></span></div><div class="list" id="toplist"></div></div>`;
+      ${nTruck ? `<p class="hint">${nf0.format(nTruck)} Standorte mit LKW-Hinweis · ${nf0.format(big)} Ladevorgänge über ${D.estimate?.bigKwh ?? 200} kWh (geschätzt). Filter oben: „Alle Standorte“.</p>` : ""}
+      <div class="sect"><div class="sect-h"><h3>Am stärksten ausgelastet</h3><span class="hint" id="toph"></span></div><div class="list" id="toplist"></div></div>`;
   }
   function renderTopList() {
     const el = $("toplist"); if (!el) return;
     const x0 = -view.tx / view.k, x1 = (cw - view.tx) / view.k, y0 = -view.ty / view.k, y1 = (ch - view.ty) / view.k;
     const sumU = new Float64Array(NS), cnt = new Uint16Array(NS), touched = [];
     for (let i = 0; i < N; i++) { if (!mask[i] || noData[i] || X[i] < x0 || X[i] > x1 || Y[i] < y0 || Y[i] > y1) continue; const s = P.station[i]; if (!cnt[s]) touched.push(s); cnt[s]++; sumU[s] += P.util[i]; }
-    touched.sort((a, b) => sumU[b] / cnt[b] - sumU[a] / cnt[a] || cnt[b] - cnt[a]);
-    $("toph").textContent = `${nf0.format(touched.length)} Einrichtungen`;
-    el.innerHTML = touched.slice(0, 10).map((s, n) => { const u = sumU[s] / cnt[s] / 10;
-      return `<div class="row${state.station === s ? " on" : ""}" data-st="${s}" tabindex="0"><span class="rk">${n + 1}</span><span class="t">${esc(stTitle(s))}</span><span class="u">${nf1.format(u)} %</span>
-        <span class="s">${esc(D.brands[ST.brand[s]])} · ${cnt[s]} LP</span><span class="us">${meter(u, 60, util(u / 50))}</span></div>`; }).join("") || `<p class="empty">Keine Ladepunkte im Ausschnitt.</p>`;
+    // durchgehend "belegt" gemeldet (≥ 98 % der Zeit) ist meist ein hängender Status, keine echte Nachfrage
+    const stuck = touched.filter(s => sumU[s] / cnt[s] >= 980).length, real = touched.filter(s => sumU[s] / cnt[s] < 980);
+    real.sort((a, b) => sumU[b] / cnt[b] - sumU[a] / cnt[a] || cnt[b] - cnt[a]);
+    $("toph").textContent = `${nf0.format(touched.length)} im Ausschnitt`;
+    const note = stuck ? `<p class="hint" style="padding:4px 8px 0">${nf0.format(stuck)} Standorte melden durchgehend „belegt“ – vermutlich ein Statusfehler, daher nicht in der Liste.</p>` : "";
+    el.innerHTML = real.slice(0, 10).map((s, n) => { const u = sumU[s] / cnt[s] / 10;
+      return `<div class="row${state.station === s ? " on" : ""}" data-st="${s}" tabindex="0"><span class="rk">${n + 1}</span><span class="t">${esc(stTitle(s))}</span><span class="u">${nf0.format(u)} %</span>
+        <span class="s">${esc(D.brands[ST.brand[s]])} · ${cnt[s]} Ladepunkt${cnt[s] > 1 ? "e" : ""}</span><span class="us">${meter(u, 60, util(u / 50))}</span></div>`; }).join("") + note || `<p class="empty">Keine Ladepunkte im Ausschnitt.</p>`;
   }
 
   function paneForecast() {
@@ -1038,11 +1109,11 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
       const col = e.p >= 0.8 ? "var(--good)" : e.p >= 0.5 ? "var(--u2)" : "var(--critical)";
       return `<div class="row${state.station === e.s ? " on" : ""}" data-st="${e.s}" tabindex="0"><span class="rk" style="background:var(--accent);color:var(--accent-ink)">${n + 1}</span>
         <span class="t">${esc(stTitle(e.s))}</span><span class="u prob" style="color:${col}">${nf0.format(e.p * 100)} %</span>
-        <span class="s">${nf1.format(e.d)} km · ${e.pts.length}× bis ${kwLabel(e.maxKw)} · ${esc(D.brands[ST.brand[e.s]])}${shortPrice(e.s) ? " · " + shortPrice(e.s) : ""}</span><span class="us">≈ ${nf1.format(e.exp)} frei</span></div>`; }).join("");
-    return head + `<div class="sect"><div class="sect-h"><h3>${town ? "Bei " + esc(town) : "Am gewählten Ort"} · ${hourLbl.split(",")[0].slice(0, 2)} ${f.h} Uhr</h3><button class="btn" id="fcClear" style="padding:3px 9px;font-size:12px">Ort löschen</button></div>
+        <span class="s">${nf1.format(e.d)} km · ${e.pts.length}× bis ${kwLabel(e.maxKw)} · ${esc(D.brands[ST.brand[e.s]])}${shortPrice(e.s) ? " · " + shortPrice(e.s) : ""}</span><span class="us">≈ ${nf0.format(e.exp)} von ${e.pts.length} frei</span></div>`; }).join("");
+    return head + `<div class="sect"><div class="sect-h"><h3>${town ? "Bei " + esc(town) : "Am gewählten Ort"} · ${WD[f.wd]}, ${f.h} Uhr</h3><button class="btn" id="fcClear" style="padding:3px 9px;font-size:12px">Ort löschen</button></div>
       <p class="hint">${nf0.format(lastFc.n)} Ladeeinrichtungen im Umkreis, davon ${nf0.format(lastFc.good)} mit mindestens 80 % Chance auf einen freien Platz.</p>
       <div class="list">${rows || `<p class="empty">Keine passenden Ladeeinrichtungen im Umkreis. Umkreis vergrößern oder Mindestleistung senken.</p>`}</div>
-      <p class="hint">Sortiert nach Chance auf einen freien Platz und Entfernung (je km Umweg 1,5 Prozentpunkte Abzug). Schätzung aus der Auslastung je Ladepunkt und dem typischen Wochenverlauf vergleichbarer Ladepunkte. Belegung simuliert.</p></div>`;
+      <p class="hint">Sortiert nach Chance auf einen freien Platz, je Kilometer Entfernung 1,5 Prozentpunkte Abzug. Schätzung aus der ${SIM ? "simulierten" : "gemessenen"} Auslastung (${spanText()}) und dem typischen Wochenverlauf vergleichbarer Ladepunkte. Ladepunkte ohne Messdaten fehlen.</p></div>`;
   }
 
   function hexTip(c) {
@@ -1055,12 +1126,12 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     const far = [...h.list].sort((a, b) => b.dist - a.dist).slice(0, 6);
     const noHpc = h.list.filter(c => c.dist > 15).length;
     const row = (c, n, val, sub) => `<div class="row" data-hex="${c.q},${c.r}" tabindex="0"><span class="rk">${n + 1}</span><span class="t">${esc(nearestTown(c.la, c.lo) || "Feld")}</span><span class="u">${val}</span><span class="s">${sub}</span><span></span></div>`;
-    return `<div><h2>Versorgungslücken</h2><p class="lead">Deutschland im Sechseck-Raster: Wo ist viel los, und wo fehlt Schnellladeinfrastruktur?</p></div>
+    return `<div><h2>Versorgungslücken</h2><p class="lead">Deutschland im Sechseck-Raster: Wo ist viel los, und wo fehlen Schnelllader?</p></div>
       <div class="field"><span class="lab">Kartenebene</span><div class="chips" id="gapMetric">${[["util", "Auslastung"], ["count", "Ladepunkte"], ["dist", "Weg zum Schnelllader"]].map(([v, l]) => `<button class="chip${g.metric === v ? " on" : ""}" data-m="${v}">${l}</button>`).join("")}</div></div>
       <div class="field"><span class="lab">Feldgröße</span><div class="chips" id="gapSize">${[5, 10, 20].map(v => `<button class="chip${g.size === v ? " on" : ""}" data-s="${v}">${v} km</button>`).join("")}</div></div>
       <div class="kpis"><div class="kpi"><span class="k">Felder ohne Schnelllader</span><span class="v">${nf1.format(noHpc / Math.max(1, h.list.length) * 100)} %</span><span class="d">über 15 km Luftlinie bis DC ab 150 kW</span></div>
         <div class="kpi"><span class="k">Weiteste Strecke</span><span class="v">${far[0] ? nf0.format(far[0].dist) + " km" : "–"}</span><span class="d">bis zum nächsten Schnelllader</span></div></div>
-      <div class="sect"><div class="sect-h"><h3>Hotspots</h3><span class="hint">höchste Ø Auslastung, ab 4 Ladepunkten</span></div><div class="list">${hot.map((c, n) => row(c, n, nf1.format(c.u / c.nu / 10) + " %", `${nf0.format(c.n)} Ladepunkte · ${nf1.format(c.ses / c.n / DAYS)} Sessions je LP und Tag`)).join("") || '<p class="empty">Keine Felder mit genug Ladepunkten.</p>'}</div></div>
+      <div class="sect"><div class="sect-h"><h3>Hotspots</h3><span class="hint">höchste Ø Auslastung, ab 4 Ladepunkten</span></div><div class="list">${hot.map((c, n) => row(c, n, nf1.format(c.u / c.nu / 10) + " %", `${nf0.format(c.n)} Ladepunkte · ${nf1.format(c.ses / c.n / DAYS)} Ladevorgänge je Ladepunkt und Tag`)).join("") || '<p class="empty">Keine Felder mit genug Ladepunkten.</p>'}</div></div>
       <div class="sect"><div class="sect-h"><h3>Größte Schnelllade-Lücken</h3><span class="hint">weitester Weg zu DC ab 150 kW</span></div><div class="list">${far.map((c, n) => row(c, n, nf0.format(c.dist) + " km", `${nf0.format(c.n)} Ladepunkte im Feld`)).join("")}</div></div>
       <p class="hint">„Weg zum Schnelllader“ ist Luftlinie und berücksichtigt alle DC-Ladepunkte ab 150 kW, unabhängig von den Filtern.</p>`;
   }
@@ -1080,19 +1151,20 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     const list = rows.filter(r => !q || D.brands[r.b].toLowerCase().includes(q)).sort((a, b) => key === "down" ? a.down - b.down : b[key] - a[key]).slice(0, 40);
     const max = Math.max(1, ...list.map(r => r[key]));
     const fmtV = r => key === "n" ? nf0.format(r.n) : key === "util" ? nf1.format(r.util) + " %" : key === "hpc" ? nf1.format(r.hpc) + " %" : key === "down" ? nf1.format(r.down) + " %" : nf0.format(r.kw) + " kW";
-    return `<div><h2>Betreiber-Vergleich</h2><p class="lead">Die 5 größten Betreiber stellen ${nf1.format(top5 / Math.max(1, total) * 100)} % der Ladepunkte in der Auswahl. Klick filtert die Karte.</p></div>
+    return `<div><h2>Betreiber-Vergleich</h2><p class="lead">Die 5 größten Betreiber stellen ${nf0.format(top5 / Math.max(1, total) * 100)} % der Ladepunkte in der Auswahl. Ein Klick filtert die Karte.</p></div>
       <div class="field"><span class="lab">Sortieren nach</span><div class="chips" id="brandSort">${[["n", "Ladepunkte"], ["util", "Auslastung"], ["hpc", "Schnelllader"], ["kw", "Ø Leistung"], ["down", "Zuverlässigkeit"]].map(([v, l]) => `<button class="chip${key === v ? " on" : ""}" data-k="${v}">${l}</button>`).join("")}</div></div>
       <input class="mini" type="search" id="brandQ" placeholder="Betreiber filtern …" value="${esc(state.brandQuery)}" aria-label="Betreiber filtern">
       <div class="list">${list.map((r, n) => `<div class="row${state.brand === r.b ? " on" : ""}" data-brand="${r.b}" tabindex="0"><span class="rk">${n + 1}</span>
         <span class="t">${esc(D.brands[r.b])}</span><span class="u">${fmtV(r)}</span>
-        <span class="s">${nf0.format(r.n)} LP · ${nf1.format(r.util)} % belegt · ${nf1.format(r.hpc)} % HPC · ${nf1.format(r.down)} % Ausfall</span>
+        <span class="s">${nf0.format(r.n)} Ladepunkte · ${nf0.format(r.util)} % belegt · ${nf0.format(r.hpc)} % Schnelllader · ${nf1.format(r.down)} % gestört</span>
         <span class="us" style="min-width:60px">${meter(key === "down" ? Math.max(0.2, 5 - r.down) : r[key], key === "down" ? 5 : max, key === "down" ? "var(--good)" : "var(--accent)")}</span></div>`).join("") || '<p class="empty">Kein Betreiber gefunden.</p>'}</div>
-      <p class="hint">Betreiber mit mindestens 20 Ladepunkten. Namen aus dem Register zu Marken zusammengefasst. HPC = DC ab 150 kW.</p>`;
+      <p class="hint">Betreiber mit mindestens 20 Ladepunkten, Namen aus dem Register zu Marken zusammengefasst. Schnelllader = DC ab 150 kW. Belegt und gestört: Anteil der gemessenen Zeit.</p>`;
   }
 
   // Dock-Ereignisse (Delegation)
   $("pane").addEventListener("click", e => {
     const t = e.target.closest("button, .row"); if (!t) return;
+    if (state.tab === "route" && routeClick(t)) return;
     if (t.dataset.st) { openStation(+t.dataset.st, true); return; }
     if (t.dataset.hex) { const [q, r] = t.dataset.hex.split(",").map(Number), c = hexCache.list.find(c => c.q === q && c.r === r); if (c) flyTo(c.cx, c.cy, Math.max(view.k / view.k0, 9)); return; }
     if (t.dataset.brand) { state.brand = state.brand === +t.dataset.brand ? -1 : +t.dataset.brand; applyFilters(); return; }
@@ -1105,10 +1177,12 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     else if (t.dataset.k) { state.brandSort = t.dataset.k; renderPane(); }
   });
   $("pane").addEventListener("input", e => {
+    if (state.tab === "route" && routeInput(e)) return;
     if (e.target.id === "fcHour") { state.fc.h = +e.target.value; renderPaneKeepFocus("fcHour"); drawMap(); }
     if (e.target.id === "brandQ") { state.brandQuery = e.target.value; renderPaneKeepFocus("brandQ"); }
   });
-  $("pane").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList.contains("row")) e.target.click(); });
+  $("pane").addEventListener("toggle", e => { if (e.target.id === "rtMore") RT.moreOpen = e.target.open; }, true);
+  $("pane").addEventListener("keydown", e => { if (state.tab === "route") routeKey(e); if (e.key === "Enter" && e.target.classList.contains("row")) e.target.click(); });
   function renderPaneKeepFocus(id) { const el = $(id), pos = el.selectionStart; renderPane(); const n = $(id); if (n) { n.focus(); try { if (pos != null) n.setSelectionRange(pos, pos); } catch (_) {} } }
 
   function liveAndTruckSection(s) {
@@ -1183,18 +1257,19 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     el.innerHTML = `<div class="head"><div><h2>${esc(stTitle(s))}</h2><p class="hint" style="margin-top:4px">${ST.addr[s] && ST.addr[s] !== stTitle(s) ? esc(ST.addr[s]) + " · " : ""}${esc(D.regions[P.region[pts[0]]])}</p></div>
         <button class="iconbtn" id="dClose" aria-label="Details schließen"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
       <div class="badges"><span class="badge">${esc(D.brands[b])}</span>${D.operators[ST.op[s]] !== D.brands[b] ? `<span class="badge" style="font-weight:500">${esc(D.operators[ST.op[s]])}</span>` : ""}</div>
-      <div class="kpis"><div class="kpi"><span class="k">Auslastung</span><span class="v">${sum.util != null ? nf1.format(sum.util) + " %" : "–"}</span><span class="d">${sum.util != null ? meter(sum.util, 60, util(sum.util / 50)) : "keine Messdaten"}</span></div>
-        <div class="kpi"><span class="k">Chance frei</span><span class="v">${nf0.format((1 - pNone) * 100)} %</span><span class="d">${WD[f.wd]}, ${f.h} Uhr (Schätzung)</span></div></div>
+      <div class="kpis"><div class="kpi"><span class="k">Ø belegt</span><span class="v">${sum.util != null ? nf1.format(sum.util) + " %" : "–"}</span><span class="d">${sum.util != null ? meter(sum.util, 60, util(sum.util / 50)) : "keine Messdaten"}</span></div>
+        <div class="kpi"><span class="k">Chance auf freien Platz</span><span class="v">${sum.util == null ? "–" : 1 - pNone >= 0.95 ? "über 95 %" : nf0.format((1 - pNone) * 100) + " %"}</span><span class="d">${WD[f.wd]}, ${f.h} Uhr · Prognose</span></div></div>
       ${liveAndTruckSection(s)}
       ${priceSection(s)}
       <div class="sect"><div class="sect-h"><h3>Ladepunkte</h3><span class="hint">${pts.length}</span></div>
-        ${pts.map(i => `<div class="cp"><span class="tag ${P.type[i] ? "dc" : "ac"}">${P.type[i] ? "DC" : "AC"}</span><span class="kw">${kwLabel(P.kw[i])}</span><span class="num" style="font-weight:600">${nf1.format(P.util[i] / 10)} %</span>
-          <span class="pl">${esc(D.plugs[P.conn[i]] || "Stecker unbekannt")} · ${nf0.format(P.sessions[i])} Sessions · ${nf1.format(P.down[i] / 10)} % gestört</span></div>`).join("")}</div>
+        ${pts.map(i => `<div class="cp"><span class="tag ${P.type[i] ? "dc" : "ac"}">${P.type[i] ? "DC" : "AC"}</span><span class="kw">${kwLabel(P.kw[i])}</span><span class="num" style="font-weight:600">${noData[i] ? "–" : nf0.format(P.util[i] / 10) + " % belegt"}</span>
+          <span class="pl">${esc(D.plugs[P.conn[i]] || "Stecker unbekannt")}${noData[i] ? " · keine Messdaten" : ` · ${nf0.format(P.sessions[i])} Ladevorgänge · ${nf1.format(P.down[i] / 10)} % gestört`}</span></div>`).join("")}</div>
       <div class="sect"><div class="sect-h"><h3>Typische Woche</h3><span class="hint">geschätzte Belegung</span></div>${heat}</div>
-      <div class="btnrow"><button class="btn primary" id="dZoom">Heranzoomen</button><button class="btn" id="dBrand">${state.brand === b ? "Betreiberfilter aufheben" : "Nur " + esc(D.brands[b])}</button></div>
-      <p class="hint">Werte über ${spanText()} · Belegung simuliert.</p>`;
+      <div class="btnrow"><button class="btn primary" id="dRoute">Route hierher</button><button class="btn" id="dZoom">Heranzoomen</button><button class="btn" id="dBrand">${state.brand === b ? "Betreiberfilter aufheben" : "Nur " + esc(D.brands[b])}</button></div>
+      <p class="hint">Belegt, gestört und Ladevorgänge: ${SIM ? "simuliert" : "gemessen"} über ${spanText()}. „Chance auf freien Platz“ und „Typische Woche“ sind daraus geschätzt.</p>`;
     el.hidden = false; document.body.classList.add("detail-open");
     $("dClose").onclick = closeStation;
+    $("dRoute").onclick = () => routeTo(s);
     $("dZoom").onclick = () => { const i = pts[0]; flyTo(X[i], Y[i], Math.max(view.k / view.k0, 200)); };
     $("dBrand").onclick = () => { state.brand = state.brand === b ? -1 : b; applyFilters(); };
   }
@@ -1243,16 +1318,16 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     const shown = last + 1, kinds = [["AC", "var(--ac)", a.ac], ["DC", "var(--dc)", a.dc]].filter((_, i) => typeAllowed(i));
     const one = (k, color, bins) => {
       const W = 460, Lx = 50, R = 8, PH = 120, plotW = W - Lx - R, cw2 = plotW / shown, maxB = Math.max(1, ...bins.slice(0, shown)), m = histMedian(bins), n = bins.reduce((x, y) => x + y, 0);
-      let s = `<svg class="chart" viewBox="0 0 ${W} ${PH + 40}" role="img" aria-label="Dauern ${k}"><text x="${Lx}" y="12" style="fill:var(--ink);font-weight:600">${k} · ${nf0.format(n)} Sessions${m != null ? ` · Median ≈ ${fmtMin(m)}` : ""}</text>`;
+      let s = `<svg class="chart" viewBox="0 0 ${W} ${PH + 40}" role="img" aria-label="Dauern ${k}"><text x="${Lx}" y="12" style="fill:var(--ink);font-weight:600">${k} · ${nf0.format(n)} Ladevorgänge${m != null ? ` · Median ≈ ${fmtMin(m)}` : ""}</text>`;
       const top = 20;
       for (let g = 0; g <= 2; g++) { const y = top + PH - PH * g / 2; s += `<line x1="${Lx}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${Lx - 6}" y="${y + 4}" text-anchor="end">${nf0.format(maxB * g / 2)}</text>`; }
       for (let i = 0; i < shown; i++) { const b = bins[i]; if (!b) continue; const h = PH * b / maxB;
-        s += `<rect x="${(Lx + i * cw2 + 0.5).toFixed(1)}" y="${(top + PH - h).toFixed(1)}" width="${Math.max(1, cw2 - 1).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${color}" data-tip="${esc(`<b>${k}: ${i * bw}–${(i + 1) * bw} min${i === nb - 1 ? " und länger" : ""}</b><br>${nf0.format(b)} Sessions`)}"/>`; }
+        s += `<rect x="${(Lx + i * cw2 + 0.5).toFixed(1)}" y="${(top + PH - h).toFixed(1)}" width="${Math.max(1, cw2 - 1).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${color}" data-tip="${esc(`<b>${k}: ${i * bw}–${(i + 1) * bw} min${i === nb - 1 ? " und länger" : ""}</b><br>${nf0.format(b)} Ladevorgänge`)}"/>`; }
       if (m != null) { const x = Lx + (m / bw) * cw2; s += `<line x1="${x}" x2="${x}" y1="${top}" y2="${top + PH}" stroke="var(--ink-2)" stroke-dasharray="3 3"/>`; }
       const step = shown * bw > 400 ? 120 : 60; for (let t = 0; t <= shown * bw; t += step) s += `<text x="${Lx + (t / bw) * cw2}" y="${top + PH + 16}" text-anchor="middle">${t >= 60 ? nf0.format(t / 60) + " h" : t + " min"}</text>`;
       return s + `</svg>`;
     };
-    return `<p class="hint" style="margin:0 0 8px">Abgeschlossene, sichere Sessions in 15-Minuten-Klassen; gestrichelt = Median.</p><div class="charts2">${kinds.map(([k, c, b]) => one(k, c, b)).join("")}</div>`;
+    return `<p class="hint" style="margin:0 0 8px">Nur vollständig beobachtete Ladevorgänge, in 15-Minuten-Klassen; gestrichelt = Median.</p><div class="charts2">${kinds.map(([k, c, b]) => one(k, c, b)).join("")}</div>`;
   }
 
   // Regel-Labor: Live-Session-Erkennung auf Stichprobe (Port von sessions.py)
@@ -1290,7 +1365,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   function renderLab(body) {
     const r = state.rules;
     body.innerHTML = `<div class="lab"><div style="display:grid;gap:12px">
-        <p class="hint" style="margin:0">Live-Session-Erkennung auf einer Stichprobe von ${nf0.format(LAB_IDS.length)} Ladepunkten. Verschiebe die Regler und sieh, wie sich die erkannten Sessions ändern.</p>
+        <p class="hint" style="margin:0">Wie aus Statuswechseln Ladevorgänge werden – live an ${nf0.format(LAB_IDS.length)} Ladepunkten. Die Regler ändern die Erkennungsregeln.</p>
         <div class="field"><label for="rmin">Mindestdauer <output>${nf1.format(r.min)} min</output></label><input id="rmin" type="range" min="0" max="15" step="0.5" value="${r.min}"></div>
         <div class="field"><label for="rmerge">Kurz frei überbrücken <output>${nf1.format(r.merge)} min</output></label><input id="rmerge" type="range" min="0" max="10" step="0.5" value="${r.merge}"></div>
         <div class="field"><label for="rgap">Datenlücke ab <output>${nf0.format(r.gap)} min</output></label><input id="rgap" type="range" min="2" max="60" step="1" value="${r.gap}"></div>
@@ -1305,7 +1380,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     const cur = labStats(ids, state.rules), base = labStats(ids, RULES0);
     const delta = (a, b) => { const d = a - b; return d ? `<span class="delta">${d > 0 ? "+" : "−"}${nf0.format(Math.abs(d))}</span>` : ""; };
     const k = (l, v, d, sub) => `<div class="kpi"><span class="k">${l}</span><span class="v">${v}${d}</span><span class="d">${sub}</span></div>`;
-    $("labk").innerHTML = [k("Sessions", nf0.format(cur.n), delta(cur.n, base.n), `Standard: ${nf0.format(base.n)}`), k("Unsicher", nf0.format(cur.unc), delta(cur.unc, base.unc), `${cur.gaps.length} Datenlücke${cur.gaps.length === 1 ? "" : "n"}`),
+    $("labk").innerHTML = [k("Ladevorgänge", nf0.format(cur.n), delta(cur.n, base.n), `Standard: ${nf0.format(base.n)}`), k("Unsicher", nf0.format(cur.unc), delta(cur.unc, base.unc), `${cur.gaps.length} Datenlücke${cur.gaps.length === 1 ? "" : "n"}`),
       k("Flackern verworfen", nf0.format(cur.flicker), delta(cur.flicker, base.flicker), `Standard: ${nf0.format(base.flicker)}`), k("Median AC", fmtMin(cur.mAC), "", `Standard: ${fmtMin(base.mAC)}`), k("Median DC", fmtMin(cur.mDC), "", `Standard: ${fmtMin(base.mDC)}`)].join("");
     const pick = shuffled(ids, state.labSeed).slice(0, 12);
     let a = 0, b = LAB_END; if (state.day !== "all") { const i = DAYLIST.findIndex(([d]) => d === state.day); if (i >= 0) { a = DAYLIST[i][1]; b = i + 1 < DAYLIST.length ? DAYLIST[i + 1][1] : LAB_END; } }
@@ -1375,12 +1450,12 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   D.regions.forEach((r, i) => $("region").insertAdjacentHTML("beforeend", `<option value="${i}">${esc(r)}</option>`));
   $("region").addEventListener("change", e => { state.region = +e.target.value; applyFilters(); fitTo(state.region); });
   $("type").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { state.type = b.dataset.v === "all" ? "all" : +b.dataset.v; applyFilters(); } });
-  $("vehicle").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { state.vehicle = b.dataset.v; applyFilters(); } });
+  $("vehicle").addEventListener("change", e => { state.vehicle = e.target.value; applyFilters(); });
   $("resetFilters").onclick = () => { Object.assign(state, { region: -1, type: "all", pmin: 0, pmax: STEPS, brand: -1, vehicle: "all" }); applyFilters(); fitTo(null); };
   function syncTop() {
     $("region").value = state.region; $("regionChip").classList.toggle("on", state.region >= 0);
     document.querySelectorAll("#type button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === String(state.type)));
-    document.querySelectorAll("#vehicle button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === state.vehicle));
+    $("vehicle").value = state.vehicle; $("vehicleChip").classList.toggle("on", state.vehicle !== "all");
     syncRange();
     $("brandChip").innerHTML = state.brand >= 0 ? `<button class="chip on" id="brandX" title="Betreiberfilter entfernen">${esc(D.brands[state.brand])} <span class="x">×</span></button>` : "";
     if (state.brand >= 0) $("brandX").onclick = () => { state.brand = -1; applyFilters(); };
@@ -1423,8 +1498,8 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     brands.sort((a, b) => brandCount[b] - brandCount[a]);
     sugItems = [...towns.map(i => ({ t: "town", i })), ...brands.slice(0, 4).map(b => ({ t: "brand", b }))]; sugSel = sugItems.length ? 0 : -1;
     sug.innerHTML = sugItems.map((it, n) => it.t === "town"
-      ? `<button type="button" role="option" data-n="${n}" class="${n === sugSel ? "on" : ""}"><span>${esc(TOWNS[it.i].n)}</span><span class="k">Ort · ${nf0.format(TOWNS[it.i].c)} LP</span></button>`
-      : `<button type="button" role="option" data-n="${n}" class="${n === sugSel ? "on" : ""}"><span>${esc(D.brands[it.b])}</span><span class="k">Betreiber · ${nf0.format(brandCount[it.b])} LP</span></button>`).join("") || `<span class="empty">Nichts gefunden</span>`;
+      ? `<button type="button" role="option" data-n="${n}" class="${n === sugSel ? "on" : ""}"><span>${esc(TOWNS[it.i].n)}</span><span class="k">Ort · ${nf0.format(TOWNS[it.i].c)} Ladepunkte</span></button>`
+      : `<button type="button" role="option" data-n="${n}" class="${n === sugSel ? "on" : ""}"><span>${esc(D.brands[it.b])}</span><span class="k">Betreiber · ${nf0.format(brandCount[it.b])} Ladepunkte</span></button>`).join("") || `<span class="empty">Nichts gefunden</span>`;
     sug.hidden = false; $("searchbox").setAttribute("aria-expanded", "true");
   });
   function choose(n) {
@@ -1441,10 +1516,410 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   });
   document.addEventListener("click", e => { if (!e.target.closest("#searchbox")) closeSuggest(); });
 
+  // ================================================================== Routenplaner
+  // 1. Schnellste Route + Alternativen vom OSRM-Router (OpenStreetMap-Daten, ohne Verkehrslage).
+  // 2. Korridor: passende Ladepunkte (DC, Stecker des Autos, Mindestleistung) höchstens "Umweg" km neben der Route.
+  // 3. Ladestopps: vom Start aus jeweils den besten Stopp im noch erreichbaren Abschnitt wählen –
+  //    Bewertung aus Fortschritt (möglichst weit kommen), Chance auf freien Platz bei Ankunft,
+  //    nutzbarer Ladeleistung und Umweg. Die nächstbesten Stationen sind die Alternativen.
+  const ROUTERS = ["https://routing.openstreetmap.de/routed-car/route/v1/driving/", "https://router.project-osrm.org/route/v1/driving/"];
+  const PHOTON = "https://photon.komoot.io/api/";
+  const CARS = [
+    { id: "small", name: "Kleinwagen", bat: 45, cons: 17, kw: 100 },
+    { id: "compact", name: "Kompakt", bat: 60, cons: 18, kw: 130 },
+    { id: "mid", name: "Mittelklasse", bat: 77, cons: 19, kw: 175 },
+    { id: "suv", name: "SUV", bat: 95, cons: 23, kw: 200 },
+    { id: "fast", name: "800 Volt", bat: 84, cons: 20, kw: 260 },
+  ];
+  const DETOUR = 1.3;          // Straßenweg ≈ Luftlinie × 1,3 (je Richtung)
+  const DETOUR_KMH = 40;       // Tempo abseits der Route
+  const CHARGE_AVG = 0.75;     // Ø Anteil der Spitzenleistung zwischen Ankunfts- und Zielakkustand
+  const PLUG_MIN = 4;          // Minuten zum Anstecken/Freischalten
+  const RT = {
+    from: null, to: null, routes: [], sel: 0, fixed: [], plans: [], loading: false, error: "", reqId: 0,
+    car: { preset: "mid", bat: 77, cons: 19, kw: 175, soc: 80, reserve: 10, target: 80, detour: 3, plug: "ccs", minKw: 0 },
+  };
+  const autoMinKw = () => Math.max(50, Math.min(150, Math.round(RT.car.kw * 0.5 / 50) * 50));
+  const CHADEMO_KW = 50;      // CHAdeMO lädt in Deutschland praktisch mit höchstens 50 kW
+  const minKw = () => RT.car.plug === "chademo" ? 20 : RT.car.minKw || autoMinKw();
+  const rangeKm = () => RT.car.bat / RT.car.cons * 100;
+  const fmtHM = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" });
+  const timeText = ms => { const d = new Date(ms), today = fmtDay.format(new Date()), day = fmtDay.format(d); return (day === today ? "" : day.split(",")[0] + " ") + fmtHM.format(d); };
+  const durText = min => { min = Math.round(min); return min < 60 ? `${min} min` : `${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")} h`; };
+
+  // ---------------------------------------------------------------- passende Ladepunkte
+  const PLUG_CCS = D.plugs.map(t => /combo|ccs/i.test(t) || !/chademo/i.test(t));    // ohne Angabe: CCS annehmen (Standard)
+  const PLUG_CHA = D.plugs.map(t => /chademo/i.test(t));
+  let compat = new Uint8Array(N), compatSig = "", compatGrid = new Map();
+  function ensureCompat() {
+    const sig = `${RT.car.plug}|${minKw()}`; if (sig === compatSig) return;
+    compatSig = sig; compatGrid = new Map(); const mk = minKw(), plugOk = RT.car.plug === "chademo" ? PLUG_CHA : PLUG_CCS;
+    for (let i = 0; i < N; i++) {
+      const ok = P.type[i] === 1 && P.kw[i] >= mk && plugOk[P.conn[i]] ? 1 : 0; compat[i] = ok; if (!ok) continue;
+      const k = Math.floor(lat[i] * 10) * 4000 + Math.floor(lon[i] * 10); let c = compatGrid.get(k); if (!c) compatGrid.set(k, c = []); c.push(i);
+    }
+  }
+
+  // ---------------------------------------------------------------- Route vom Router holen
+  function decodePolyline(str, prec) {
+    const out = []; let i = 0, la = 0, lo = 0;
+    while (i < str.length) {
+      for (let k = 0; k < 2; k++) { let b, shift = 0, res = 0;
+        do { b = str.charCodeAt(i++) - 63; res |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20);
+        const d = res & 1 ? ~(res >> 1) : res >> 1; if (k) lo += d; else la += d; }
+      out.push(la / prec, lo / prec);
+    }
+    return out;
+  }
+  function prepRoute(r) {
+    const c = decodePolyline(r.geometry, 1e6), n = c.length / 2;
+    const Xr = new Float64Array(n), Yr = new Float64Array(n), cum = new Float64Array(n);
+    for (let i = 0; i < n; i++) { Xr[i] = mercX(c[2 * i + 1]); Yr[i] = mercY(c[2 * i]); if (i) cum[i] = cum[i - 1] + km(c[2 * i - 2], c[2 * i - 1], c[2 * i], c[2 * i + 1]); }
+    const total = r.distance / 1000, f = cum[n - 1] ? total / cum[n - 1] : 1;
+    const sLat = [], sLon = [], sKm = []; let last = -1;                 // Stützpunkte alle ~400 m für die Korridorsuche
+    for (let i = 0; i < n; i++) { const kmi = cum[i] * f; if (kmi - last >= 0.4 || i === n - 1) { sLat.push(c[2 * i]); sLon.push(c[2 * i + 1]); sKm.push(kmi); last = kmi; } }
+    const via = [...new Set(r.legs.flatMap(l => (l.summary || "").split(",").map(x => x.trim()).filter(Boolean)))].slice(0, 3).join(", ");
+    const refs = new Map();                                              // Autobahn/Bundesstraße → km auf dieser Route
+    for (const l of r.legs) for (const st of l.steps || []) for (const ref of (st.ref || "").split(";").map(x => x.trim()).filter(x => /^[AB] ?\d/.test(x)))
+      refs.set(ref, (refs.get(ref) || 0) + st.distance / 1000);
+    return { X: Xr, Y: Yr, km: total, min: r.duration / 60, sLat, sLon, sKm, via, refs, cSig: "", cands: [] };
+  }
+  async function fetchRoutes() {
+    const { from, to } = RT; if (!from || !to) return;
+    const id = ++RT.reqId; Object.assign(RT, { loading: true, error: "", routes: [], plans: [], sel: 0, fixed: [] }); renderRouteResult(); drawMap();
+    const path = `${from.lon.toFixed(5)},${from.lat.toFixed(5)};${to.lon.toFixed(5)},${to.lat.toFixed(5)}?overview=full&geometries=polyline6&alternatives=3&steps=true`;
+    let data = null, err = "";
+    for (const base of ROUTERS) {
+      try {
+        const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 20000);
+        const r = await fetch(base + path, { signal: ctl.signal }); clearTimeout(tm);
+        if (!r.ok) throw new Error(String(r.status));
+        const j = await r.json();
+        if (j.code === "Ok" && j.routes?.length) { data = j; break; }
+        err = j.code === "NoRoute" ? "Zwischen Start und Ziel wurde keine Straßenverbindung gefunden." : `Der Routenservice meldet: ${j.code}`;
+        if (j.code === "NoRoute") break;
+      } catch (_) { err = "Der Routenservice ist gerade nicht erreichbar. Bitte gleich noch einmal versuchen."; }
+    }
+    if (id !== RT.reqId) return;
+    RT.loading = false;
+    if (!data) { RT.error = err; renderRouteResult(); drawMap(); return; }
+    RT.routes = data.routes.map(prepRoute); RT.fixed = RT.routes.map(() => []);
+    // Namen, die die Routen unterscheiden: Straßen, auf denen eine Route deutlich länger fährt als alle anderen
+    for (const r of RT.routes) {
+      const own = [...r.refs].map(([ref, kmv]) => [ref, kmv - Math.max(0, ...RT.routes.filter(q => q !== r).map(q => q.refs.get(ref) || 0))]).filter(([, d]) => d > 15).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([ref]) => ref);
+      r.label = RT.routes.length > 1 && own.length ? own.join(", ") : r.via;
+    }
+    planAll(); fitRoute(); renderRouteResult();
+  }
+
+  // ---------------------------------------------------------------- Korridor: Ladestationen entlang der Route
+  function corridor(r) {
+    ensureCompat();
+    const det = RT.car.detour, sig = `${compatSig}|${det}`; if (r.cSig === sig) return r.cands;
+    const best = new Map(), dLat = det / 110.57;
+    for (let k = 0; k < r.sLat.length; k++) {
+      const la = r.sLat[k], lo = r.sLon[k], dLon = det / (111.32 * Math.cos(la * Math.PI / 180));
+      for (let a = Math.floor((la - dLat) * 10); a <= Math.floor((la + dLat) * 10); a++)
+        for (let b = Math.floor((lo - dLon) * 10); b <= Math.floor((lo + dLon) * 10); b++)
+          for (const i of compatGrid.get(a * 4000 + b) || []) {
+            const d = km(la, lo, lat[i], lon[i]); if (d > det) continue;
+            const s = P.station[i], e = best.get(s);
+            if (!e) best.set(s, { s, off: d, at: r.sKm[k] }); else if (d < e.off) { e.off = d; e.at = r.sKm[k]; }
+          }
+    }
+    const cands = [...best.values()];
+    for (const e of cands) {
+      e.pts = stPoints[e.s].filter(i => compat[i]); e.kw = Math.max(...e.pts.map(i => P.kw[i]));
+      if (RT.car.plug === "chademo") e.kw = Math.min(e.kw, CHADEMO_KW);       // Register nennt die Höchstleistung der Säule, nicht des Steckers
+      e.free = 0; e.occ = 0; e.down = 0; for (const i of e.pts) { const w = P.now[i]; if (w === 1) e.free++; else if (w === 2) e.occ++; else if (w === 3) e.down++; }
+      e.withData = e.pts.filter(i => !noData[i]);
+    }
+    cands.sort((a, b) => a.at - b.at);
+    r.cSig = sig; r.cands = cands; return cands;
+  }
+  // Chance auf mindestens einen freien Platz bei Ankunft: kurzfristig Live-Status, später die Prognose
+  function availability(e, etaMs) {
+    const p = Object.fromEntries(fmtParts.formatToParts(new Date(etaMs)).map(x => [x.type, x.value])), cell = WDX[p.weekday] * 24 + +p.hour;
+    let fc = null; if (e.withData.length) { let none = 1; for (const i of e.withData) none *= 1 - availProb(i, cell); fc = 1 - none; }
+    const live = e.free + e.occ + e.down > 0 ? (e.free ? 0.95 : e.occ ? 0.3 : 0.05) : null;
+    const w = Math.max(0, Math.min(1, 1 - (etaMs - Date.now()) / 5400000));        // Live-Status zählt ~90 min
+    const v = live != null && fc != null ? w * live + (1 - w) * fc : live ?? fc;
+    return { p: v, live: live != null, fc: fc != null };
+  }
+
+  // ---------------------------------------------------------------- Ladestopps planen
+  function planRoute(r, fixed) {
+    const car = RT.car, B = car.bat, c = car.cons / 100, res = car.reserve / 100, tgt = Math.max(res + 0.1, car.target / 100);
+    const cands = corridor(r), L = r.km, minPerKm = r.min / Math.max(1, r.km), t0 = Date.now();
+    const stops = []; let pos = 0, soc = car.soc / 100, t = 0, gap = null;
+    const offMin = e => e.off * DETOUR / DETOUR_KMH * 60;
+    for (let n = 0; n < 25; n++) {
+      if (soc - (L - pos) * c / B >= res - 1e-9) break;                       // Ziel erreichbar
+      const reach = pos + Math.max(0, soc - res) * B / c;
+      const opts = [];
+      for (const e of cands) {
+        if (e.at <= pos + 1) continue; if (e.at > reach) break;
+        const arr = soc - (e.at - pos + e.off * DETOUR) * c / B; if (arr < res - 1e-9) continue;
+        const eta = t0 + (t + (e.at - pos) * minPerKm + offMin(e)) * 60000, av = availability(e, eta);
+        const progress = (e.at - pos) / Math.max(1, reach - pos), pow = Math.min(e.kw, car.kw) / car.kw;
+        if (e.ppk === undefined) e.ppk = stopPrice(e, 0).perKwh;           // Preis je kWh (Ad-hoc), falls bekannt
+        const pricey = e.ppk == null ? 0.3 : Math.max(0, Math.min(1, (e.ppk - 0.45) / 0.45));
+        opts.push({ e, arr, eta, av, score: 0.4 * progress + 0.3 * (av.p ?? 0.55) + 0.3 * pow + 0.05 * Math.min(1, e.pts.length / 6) - 0.12 * e.off / Math.max(0.5, car.detour) - 0.08 * pricey });
+      }
+      opts.sort((a, b) => b.score - a.score);
+      let pick = null, forced = false;
+      if (fixed[n] != null) {
+        const e = cands.find(x => x.s === fixed[n]);
+        if (e && e.at > pos) { pick = opts.find(o => o.e === e);
+          if (!pick) { const arr = soc - (e.at - pos + e.off * DETOUR) * c / B, eta = t0 + (t + (e.at - pos) * minPerKm + offMin(e)) * 60000; pick = { e, arr, eta, av: availability(e, eta) }; forced = true; } }
+      }
+      if (!pick) pick = opts[0];
+      if (!pick) { gap = { from: pos, to: Math.min(L, reach) }; break; }
+      const e = pick.e, back = e.off * DETOUR * c / B;
+      const need = (L - e.at) * c / B + res + back;                            // reicht bis zum Ziel?
+      // bis "Laden bis" – reicht etwas mehr (höchstens +15 Prozentpunkte) bis ins Ziel, lieber länger laden als noch einmal halten
+      const to = Math.max(pick.arr, need <= tgt ? Math.min(tgt, need + 0.03) : need <= Math.min(1, tgt + 0.15) ? Math.min(1, need + 0.02) : tgt);
+      const kwh = (to - pick.arr) * B, eff = Math.min(e.kw, car.kw), mins = kwh > 0.1 ? chargeMinutes(pick.arr, to, B, eff) : 0;
+      t += (e.at - pos) * minPerKm + 2 * offMin(e) + mins;
+      // Alternativen: die zwei nächstbesten + die beste an einem anderen Ort (mehr als 5 km entfernt)
+      const others = opts.filter(o => o.e !== e), alts = others.slice(0, 2), away = others.find(o => !alts.includes(o) && Math.abs(o.e.at - e.at) > 5);
+      if (away) alts.push(away); else if (others[2]) alts.push(others[2]);
+      stops.push({ ...pick, to, kwh, mins, eff, forced: forced || pick.arr < res - 1e-9, alts: alts.sort((a, b) => a.e.at - b.e.at), price: stopPrice(e, kwh) });
+      soc = to - back; pos = e.at;
+    }
+    let arrive = null;
+    if (!gap) { t += (L - pos) * minPerKm; arrive = soc - (L - pos) * c / B; }
+    const chargeMin = stops.reduce((a, s) => a + s.mins, 0), cost = stops.reduce((a, s) => s.price?.cost != null ? a + s.price.cost : a, 0);
+    return { stops, gap, total: t, chargeMin, drive: t - chargeMin, arrive, eta: t0 + t * 60000, kwh: stops.reduce((a, s) => a + s.kwh, 0),
+             cost, costAll: stops.every(s => s.price?.cost != null) };
+  }
+  // Ladezeit: bis 80 % mit Ø 75 % der Leistung, darüber deutlich langsamer (Ø 35 %)
+  function chargeMinutes(a, b, B, eff) {
+    const lo = Math.max(0, Math.min(b, 0.8) - Math.min(a, 0.8)) * B, hi = Math.max(0, Math.max(b, 0.8) - Math.max(a, 0.8)) * B;
+    return (lo / (eff * CHARGE_AVG) + hi / (eff * 0.35)) * 60 + PLUG_MIN;
+  }
+  function stopPrice(e, kwh) {
+    const best = e.pts.reduce((a, i) => P.kw[i] > P.kw[a] ? i : a, e.pts[0]), info = priceInfo(e.s, priceClass(best));
+    const v = info.live ?? (info.ad && !info.ad.dynamic ? (Array.isArray(info.ad.v) ? info.ad.v[0] : info.ad.v) : null);
+    const text = v != null ? `${eur(v)}/kWh${info.live != null && info.liveMin ? ` + ${eur(info.liveMin)}/Min.${info.liveFrom ? ` ab ${info.liveFrom}. Min.` : ""}` : ""}` : info.ad?.dynamic ? "Preis in der App" : "Preis unbekannt";
+    return { text, perKwh: v, cost: v != null ? v * kwh : null };
+  }
+  function planAll() { RT.plans = RT.routes.map((r, k) => planRoute(r, RT.fixed[k] || [])); }
+  function fitRoute() {
+    const r = RT.routes[RT.sel]; if (!r) return;
+    let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+    for (const q of RT.routes) for (let i = 0; i < q.X.length; i += 20) { a = Math.min(a, q.X[i]); c = Math.max(c, q.X[i]); b = Math.min(b, q.Y[i]); d = Math.max(d, q.Y[i]); }
+    userMoved = true; fitBox(a, b, c, d, 40); drawMap();
+  }
+
+  // ---------------------------------------------------------------- Orte suchen (eigene Ortsliste sofort, Adressen über Photon)
+  let geoTimer = 0, geoCtl = null, rtSugItems = [], rtSugSel = -1, rtSugFor = null;
+  function localPlaces(q) {
+    const out = [], names = new Set();
+    for (let i = 0; i < TOWNS.length && out.length < 4; i++) { const t = TOWNS[i]; if (t.foreign || names.has(TOWN_NORM[i]) || !TOWN_NORM[i].startsWith(q)) continue; names.add(TOWN_NORM[i]); out.push({ name: t.n, sub: `Ort · ${nf0.format(t.c)} Ladepunkte`, lat: t.la, lon: t.lo }); }
+    return out;
+  }
+  function photonLabel(f) {
+    const p = f.properties, street = p.street ? `${p.street}${p.housenumber ? " " + p.housenumber : ""}` : "";
+    const name = p.name || street || p.city || "Ort", city = p.city || p.town || p.village || p.county || "";
+    const sub = [street && street !== name ? street : "", [p.postcode, city !== name ? city : ""].filter(Boolean).join(" "), p.countrycode && p.countrycode !== "DE" ? p.country : ""].filter(Boolean).join(", ");
+    return { name, sub: sub || p.state || "", lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] };
+  }
+  function showRtSug(which, items) {
+    rtSugFor = which; rtSugItems = items; rtSugSel = items.length ? 0 : -1;
+    const el = $("rtSug"); if (!el) return;
+    el.innerHTML = items.map((it, n) => `<button type="button" data-sug="${n}" class="${n === rtSugSel ? "on" : ""}"><span>${esc(it.name)}</span>${it.sub ? `<span class="k">${esc(it.sub)}</span>` : ""}</button>`).join("");
+    el.hidden = !items.length;
+  }
+  function clearRoutes() { RT.reqId++; Object.assign(RT, { routes: [], plans: [], fixed: [], sel: 0, loading: false, error: "" }); renderRouteResult(); drawMap(); }
+  function placeInput(which, value) {
+    if (RT[which]) { RT[which] = null; clearRoutes(); }
+    const q = norm(value.trim()); clearTimeout(geoTimer); geoCtl?.abort();
+    if (q.length < 2) { showRtSug(which, []); return; }
+    const local = localPlaces(q); showRtSug(which, local);
+    if (value.trim().length < 3) return;
+    geoTimer = setTimeout(async () => {
+      geoCtl = new AbortController();
+      try {
+        const r = await fetch(`${PHOTON}?q=${encodeURIComponent(value.trim())}&lang=de&limit=6&lat=51.2&lon=10.4`, { signal: geoCtl.signal });
+        const j = await r.json(), seen = new Set(local.map(x => norm(x.name)));
+        const extra = (j.features || []).map(photonLabel).filter(x => { const k = norm(x.name + x.sub); if (seen.has(norm(x.name)) && !x.sub.match(/\d/)) return false; if (seen.has(k)) return false; seen.add(k); return true; });
+        if (rtSugFor === which && $(which === "from" ? "rtFrom" : "rtTo")?.value === value) showRtSug(which, [...local, ...extra].slice(0, 8));
+      } catch (_) { /* nur lokale Orte */ }
+    }, 300);
+  }
+  function choosePlace(n) {
+    const it = rtSugItems[n], which = rtSugFor; if (!it || !which) return;
+    RT[which] = { name: it.name, lat: it.lat, lon: it.lon };
+    const inp = $(which === "from" ? "rtFrom" : "rtTo"); if (inp) inp.value = it.name;
+    showRtSug(which, []);
+    if (RT.from && RT.to) fetchRoutes(); else { $(which === "from" ? "rtTo" : "rtFrom")?.focus(); drawMap(); }
+  }
+  function setPlace(which, place) {
+    if (RT.routes.length || RT.loading) clearRoutes();
+    RT[which] = place; const inp = $(which === "from" ? "rtFrom" : "rtTo"); if (inp) inp.value = place.name;
+    if (RT.from && RT.to) fetchRoutes(); else { renderRouteResult(); drawMap(); }
+  }
+
+  // ---------------------------------------------------------------- Oberfläche
+  function paneRoute() {
+    const c = RT.car, mk = minKw();
+    const slider = (id, label, out, min, max, step, v) => `<div class="field"><label for="${id}">${label} <output id="${id}O">${out}</output></label><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${v}"></div>`;
+    return `<div><h2>Route & Ladestopps</h2><p class="lead">Schnellste Route mit passenden Schnellladern direkt an der Strecke – bevorzugt dort, wo bei Ankunft wahrscheinlich ein Platz frei ist.</p></div>
+      <div class="places">
+        <div class="place"><span class="pin a" aria-hidden="true"></span><input id="rtFrom" type="search" autocomplete="off" placeholder="Start: Ort oder Adresse" aria-label="Start" value="${esc(RT.from?.name || "")}">
+          <button type="button" class="in-btn" id="rtLoc" title="Meinen Standort verwenden" aria-label="Meinen Standort als Start verwenden"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
+        <button type="button" class="iconbtn swap" id="rtSwap" title="Start und Ziel tauschen" aria-label="Start und Ziel tauschen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 4v16M7 4 3 8M7 4l4 4M17 20V4M17 20l-4-4M17 20l4-4"/></svg></button>
+        <div class="place"><span class="pin b" aria-hidden="true"></span><input id="rtTo" type="search" autocomplete="off" placeholder="Ziel: Ort oder Adresse" aria-label="Ziel" value="${esc(RT.to?.name || "")}"></div>
+        <div class="rt-sug" id="rtSug" role="listbox" hidden></div>
+      </div>
+      <div class="field"><span class="lab">Fahrzeug</span><div class="chips" id="rtCars">${CARS.map(x => `<button type="button" class="chip${c.preset === x.id ? " on" : ""}" data-car="${x.id}">${x.name}</button>`).join("")}</div></div>
+      ${slider("rtBat", "Akku", batText(), 30, 120, 1, c.bat)}
+      ${slider("rtSoc", "Akkustand bei Abfahrt", `${c.soc} %`, 10, 100, 5, c.soc)}
+      ${slider("rtKw", "Max. Ladeleistung des Autos", `${c.kw} kW`, 40, 350, 5, c.kw)}
+      <details class="more" id="rtMore"${RT.moreOpen ? " open" : ""}><summary>Weitere Einstellungen</summary><div>
+        ${slider("rtCons", "Verbrauch auf der Autobahn", consText(), 12, 32, 0.5, c.cons)}
+        <div class="field"><span class="lab">Stecker</span><div class="chips">${[["ccs", "CCS"], ["chademo", "CHAdeMO"]].map(([v, l]) => `<button type="button" class="chip${c.plug === v ? " on" : ""}" data-plug="${v}">${l}</button>`).join("")}</div></div>
+        ${c.plug === "chademo" ? `<p class="hint">CHAdeMO: Gleichstromsäulen mit CHAdeMO-Stecker, gerechnet mit höchstens ${CHADEMO_KW} kW.</p>` : ""}
+        <div class="field"${c.plug === "chademo" ? " hidden" : ""}><span class="lab">Ladesäulen ab</span><div class="chips">${[[0, `automatisch (${autoMinKw()} kW)`], [50, "50 kW"], [100, "100 kW"], [150, "150 kW"]].map(([v, l]) => `<button type="button" class="chip${c.minKw === v ? " on" : ""}" data-minkw="${v}">${l}</button>`).join("")}</div></div>
+        ${slider("rtDet", "Höchstens neben der Route", `${c.detour} km`, 1, 10, 1, c.detour)}
+        ${slider("rtRes", "Ankunft am Ladepunkt mit mindestens", `${c.reserve} %`, 5, 30, 5, c.reserve)}
+        ${slider("rtTgt", "Laden bis", `${c.target} %`, 50, 100, 5, c.target)}
+      </div></details>
+      <div id="rtResult" style="display:grid;gap:12px"></div>
+      <p class="hint">Passend heißt: Gleichstrom (DC), Stecker ${c.plug === "chademo" ? `CHAdeMO (höchstens ${CHADEMO_KW} kW)` : `CCS, Ladesäule ab ${mk} kW`}. Start und Ziel werden zur Suche an Photon (komoot) und zur Routenberechnung an einen OSRM-Server (OpenStreetMap) übertragen.</p>`;
+  }
+  const batText = () => `${RT.car.bat} kWh · Reichweite ≈ ${nf0.format(rangeKm())} km`;
+  const consText = () => `${nf1.format(RT.car.cons)} kWh/100 km`;
+  function renderRouteResult() {
+    const el = $("rtResult"); if (!el) return;
+    if (RT.loading) { el.innerHTML = `<div class="callout"><div class="spin"></div><span>Route wird berechnet …</span></div>`; return; }
+    if (RT.error) { el.innerHTML = `<div class="callout warn">${ICON_WARN}<span>${esc(RT.error)}</span></div>`; return; }
+    if (!RT.routes.length || !RT.from || !RT.to) {
+      el.innerHTML = `<div class="callout"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>${RT.from || RT.to ? "Noch " + (RT.from ? "das Ziel" : "den Start") + " eingeben – oder auf die Karte tippen." : "Start und Ziel eingeben oder nacheinander auf die Karte tippen."}</span></div>`;
+      return;
+    }
+    const fastestDrive = Math.min(...RT.routes.map(r => r.min)), fastestTotal = Math.min(...RT.plans.map(p => p.gap ? Infinity : p.total));
+    const cards = RT.routes.map((r, k) => { const p = RT.plans[k];
+      const flags = [r.min === fastestDrive ? "schnellste Fahrt" : "", RT.routes.length > 1 && p.total === fastestTotal && !p.gap ? "schnellste inkl. Laden" : ""].filter(Boolean);
+      return `<button type="button" class="rcard${k === RT.sel ? " on" : ""}" data-rt="${k}"><span class="t">${RT.routes.length > 1 ? `Route ${k + 1}` : "Route"}${r.label ? " · über " + esc(r.label) : ""}</span><span class="v">${p.gap ? "–" : durText(p.total)}</span>
+        <span class="s">${nf0.format(r.km)} km · ${durText(r.min)} Fahrt · ${p.gap ? "Ladelücke" : p.stops.length ? `${p.stops.length} Ladestopp${p.stops.length > 1 ? "s" : ""}, ${durText(p.chargeMin)} laden` : "ohne Ladestopp"}${flags.length ? ` · <span class="flag">${flags.join(" · ")}</span>` : ""}</span></button>`; }).join("");
+    const r = RT.routes[RT.sel], p = RT.plans[RT.sel], car = RT.car, now = Date.now();
+    const nPriced = p.stops.filter(s => s.price.cost != null).length;
+    const kpi = (l, v, d) => `<div class="kpi"><span class="k">${l}</span><span class="v">${v}</span><span class="d">${d}</span></div>`;
+    const kpis = `<div class="kpis">${kpi("Ankunft", p.gap ? "–" : timeText(p.eta), p.gap ? "Ziel so nicht erreichbar" : `mit ${nf0.format(p.arrive * 100)} % Akku`)}${kpi("Unterwegs", p.gap ? "–" : durText(p.total), `${durText(p.drive)} Fahrt + ${durText(p.chargeMin)} Laden`)}
+      ${kpi("Ladestopps", String(p.stops.length), `${nf0.format(p.kwh)} kWh nachladen`)}${kpi("Ladekosten", !p.stops.length || !nPriced ? "–" : "≈ " + eur(p.cost), !p.stops.length ? "kein Laden nötig" : !nPriced ? "Preise der Stopps unbekannt" : p.costAll ? "Ad-hoc-Preise, ohne Abo" : `nur ${nPriced} von ${p.stops.length} Stopps mit Preis`)}</div>`;
+    const badge = (cls, t) => `<span class="badge ${cls}">${t}</span>`;
+    const stopHtml = (s, n) => {
+      const e = s.e, liveTxt = e.free + e.occ + e.down ? badge(e.free ? "good" : e.occ ? "warn" : "bad", `jetzt ${e.free} von ${e.pts.length} frei`) : badge("", "kein Live-Status");
+      const ch = s.av.p == null ? "" : badge(s.av.p >= 0.8 ? "good" : s.av.p >= 0.5 ? "warn" : "bad", `bei Ankunft ${chanceText(s.av.p)} frei`);
+      const kwTxt = badge("", `${e.pts.length}× bis ${nf0.format(e.kw)} kW${e.kw > car.kw ? ` · Auto lädt max. ${car.kw}` : ""}`);
+      const off = e.off * DETOUR < 0.5 ? "direkt an der Route" : `+${nf1.format(2 * e.off * DETOUR)} km Umweg`;
+      const alts = s.alts.map(o => `<div class="alt"><span class="t" style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(stTitle(o.e.s))}</span>
+          <span class="s">km ${nf0.format(o.e.at)} · ${o.e.pts.length}× bis ${nf0.format(o.e.kw)} kW · ${o.e.free + o.e.occ + o.e.down ? `jetzt ${o.e.free} frei` : "ohne Live"}${o.av.p != null ? ` · ${chanceText(o.av.p)} frei` : ""}${o.e.off * DETOUR >= 0.5 ? ` · +${nf1.format(2 * o.e.off * DETOUR)} km` : ""} · ${esc(stopPrice(o.e, 0).text)}</span>
+          <button type="button" class="btn" data-alt="${n}" data-alts="${o.e.s}">Hier laden</button></div>`).join("");
+      return `<li><span class="dot${s.forced ? " w" : ""}">${n + 1}</span><div class="stopbody">
+          <div class="h"><button type="button" class="linkish" data-st="${e.s}" title="Details zur Ladestation">${esc(stTitle(e.s))}</button><span class="time">${timeText(s.eta)}</span></div>
+          <span class="s">${esc(D.brands[ST.brand[e.s]])} · km ${nf0.format(e.at)} · ${off}</span>
+          <div class="badges">${liveTxt}${ch}${kwTxt}</div>
+          <span class="s">Laden ${nf0.format(s.arr * 100)} → ${nf0.format(s.to * 100)} % · ≈ ${durText(s.mins)} · ${nf0.format(s.kwh)} kWh${s.price.cost != null ? ` · ca. ${eur(s.price.cost)}` : ""} <span style="color:var(--muted)">(${esc(s.price.text)})</span></span>
+          ${s.forced ? `<span class="s" style="color:var(--critical)">Mit den Einstellungen knapp: Ankunft unter ${car.reserve} % Akku.</span>` : ""}
+          ${alts ? `<details class="alts"><summary>${s.alts.length} Alternative${s.alts.length > 1 ? "n" : ""} für diesen Stopp</summary>${alts}</details>` : ""}
+        </div></li>`;
+    };
+    const gap = p.gap ? `<li><span class="dot w">!</span><div class="callout warn">${ICON_WARN}<span>Zwischen km ${nf0.format(p.gap.from)} und ${nf0.format(p.gap.to)} gibt es keine passende Ladestation höchstens ${car.detour} km neben der Route. Mehr Umweg erlauben, „Ladesäulen ab“ senken oder mit vollerem Akku starten.</span></div></li>` : "";
+    el.innerHTML = `${RT.routes.length > 1 ? `<div class="sect"><div class="sect-h"><h3>Routen</h3><span class="hint">Zeit inkl. Laden</span></div><div class="rcards">${cards}</div></div>` : ""}
+      ${kpis}
+      <div class="sect"><div class="sect-h"><h3>Fahrplan${RT.routes.length > 1 ? ` · Route ${RT.sel + 1}` : ""}</h3>${(RT.fixed[RT.sel] || []).length ? `<button type="button" class="btn" id="rtReset" style="padding:3px 9px;font-size:12px">Vorschlag wiederherstellen</button>` : `<span class="hint">${nf0.format(r.km)} km</span>`}</div>
+      <ol class="tl">
+        <li><span class="dot a">A</span><div><div class="h"><b>${esc(RT.from.name)}</b><span class="time">${timeText(now)}</span></div><span class="s">Abfahrt mit ${car.soc} % Akku</span></div></li>
+        ${p.stops.map(stopHtml).join("")}${gap}
+        ${p.gap ? "" : `<li><span class="dot b">B</span><div><div class="h"><b>${esc(RT.to.name)}</b><span class="time">${timeText(p.eta)}</span></div><span class="s">Ankunft mit ${nf0.format(p.arrive * 100)} % Akku</span></div></li>`}
+      </ol></div>
+      <p class="hint">Fahrzeit laut OpenStreetMap-Routing ohne Verkehrslage. Ladezeit geschätzt: bis 80 % mit Ø ${nf0.format(CHARGE_AVG * 100)} % der nutzbaren Ladeleistung, darüber langsamer. Chance auf freien Platz: kurzfristig Live-Status, später Prognose aus der gemessenen Auslastung. Umweg geschätzt (Luftlinie × ${nf1.format(DETOUR)}). Reihenfolge der Vorschläge: möglichst weit kommen, freier Platz, Ladeleistung, dann Umweg und Preis.</p>`;
+  }
+  const chanceText = p => p >= 0.95 ? "sehr wahrscheinlich" : `${nf0.format(Math.round(p * 20) * 5)} % Chance`;
+  const ICON_WARN = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 20h20z"/><path d="M12 10v4"/><circle cx="12" cy="17" r=".8" fill="currentColor"/></svg>`;
+  let replanRaf = 0;
+  function replan() { cancelAnimationFrame(replanRaf); replanRaf = requestAnimationFrame(() => { if (RT.routes.length) planAll(); renderRouteResult(); drawMap(); }); }
+  function routeClick(t) {
+    if (t.dataset.car) { const x = CARS.find(c => c.id === t.dataset.car); Object.assign(RT.car, { preset: x.id, bat: x.bat, cons: x.cons, kw: x.kw }); RT.fixed = RT.routes.map(() => []); renderPane(); replan(); return true; }
+    if (t.dataset.plug) { RT.car.plug = t.dataset.plug; RT.fixed = RT.routes.map(() => []); renderPane(); replan(); return true; }
+    if (t.dataset.minkw != null) { RT.car.minKw = +t.dataset.minkw; RT.fixed = RT.routes.map(() => []); renderPane(); replan(); return true; }
+    if (t.dataset.rt) { RT.sel = +t.dataset.rt; renderRouteResult(); drawMap(); return true; }
+    if (t.dataset.alts) { const n = +t.dataset.alt, p = RT.plans[RT.sel]; RT.fixed[RT.sel] = [...p.stops.slice(0, n).map(s => s.e.s), +t.dataset.alts]; replan(); return true; }
+    if (t.dataset.sug) { choosePlace(+t.dataset.sug); return true; }
+    if (t.id === "rtReset") { RT.fixed[RT.sel] = []; replan(); return true; }
+    if (t.id === "rtSwap") { [RT.from, RT.to] = [RT.to, RT.from]; $("rtFrom").value = RT.from?.name || ""; $("rtTo").value = RT.to?.name || ""; if (RT.from && RT.to) fetchRoutes(); else clearRoutes(); return true; }
+    if (t.id === "rtLoc") {
+      if (!navigator.geolocation) { RT.error = "Dein Browser gibt keinen Standort heraus."; renderRouteResult(); return true; }
+      t.disabled = true;
+      navigator.geolocation.getCurrentPosition(pos => { t.disabled = false; setPlace("from", { name: "Mein Standort", lat: pos.coords.latitude, lon: pos.coords.longitude }); },
+        () => { t.disabled = false; RT.error = "Standort nicht verfügbar. Bitte den Start eingeben."; renderRouteResult(); }, { timeout: 10000, maximumAge: 300000 });
+      return true;
+    }
+    return false;
+  }
+  const SLIDERS = { rtBat: ["bat", batText], rtSoc: ["soc", () => `${RT.car.soc} %`], rtKw: ["kw", () => `${RT.car.kw} kW`], rtCons: ["cons", consText],
+                    rtDet: ["detour", () => `${RT.car.detour} km`], rtRes: ["reserve", () => `${RT.car.reserve} %`], rtTgt: ["target", () => `${RT.car.target} %`] };
+  function routeInput(e) {
+    const id = e.target.id;
+    if (id === "rtFrom" || id === "rtTo") { placeInput(id === "rtFrom" ? "from" : "to", e.target.value); return true; }
+    const sl = SLIDERS[id]; if (!sl) return false;
+    RT.car[sl[0]] = +e.target.value; $(id + "O").textContent = sl[1]();
+    if (["bat", "cons", "kw"].includes(sl[0])) { RT.car.preset = ""; document.querySelectorAll("#rtCars .chip").forEach(c => c.classList.remove("on")); }
+    if (sl[0] === "kw" && !RT.car.minKw) { const b = document.querySelector('[data-minkw="0"]'); if (b) b.textContent = `automatisch (${autoMinKw()} kW)`; }
+    if (sl[0] === "cons") $("rtBatO").textContent = batText();
+    replan(); return true;
+  }
+  function routeKey(e) {
+    if (e.target.id !== "rtFrom" && e.target.id !== "rtTo") return;
+    const el = $("rtSug"); if (!el || el.hidden) { if (e.key === "Enter") e.preventDefault(); return; }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); rtSugSel = (rtSugSel + (e.key === "ArrowDown" ? 1 : -1) + rtSugItems.length) % rtSugItems.length; [...el.children].forEach((c, i) => c.classList.toggle("on", i === rtSugSel)); }
+    else if (e.key === "Enter") { e.preventDefault(); choosePlace(Math.max(0, rtSugSel)); } else if (e.key === "Escape") showRtSug(rtSugFor, []);
+  }
+
+  // ---------------------------------------------------------------- Karte: Route, Stopps, Start/Ziel
+  let routeHits = [];
+  function routePath(r) {
+    const p = new Path2D(), n = r.X.length; let lx = -1e9, ly = -1e9;
+    for (let i = 0; i < n; i++) { const sx = r.X[i] * view.k + view.tx, sy = r.Y[i] * view.k + view.ty;
+      if (i && i < n - 1 && Math.abs(sx - lx) + Math.abs(sy - ly) < 1.5) continue; if (i) p.lineTo(sx, sy); else p.moveTo(sx, sy); lx = sx; ly = sy; }
+    return p;
+  }
+  function drawRoute() {
+    routeHits = [];
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    RT.routes.forEach((r, k) => { if (k === RT.sel) return; const p = routePath(r);
+      ctx.strokeStyle = C.surface; ctx.lineWidth = 7; ctx.stroke(p); ctx.strokeStyle = C.muted; ctx.lineWidth = 4; ctx.stroke(p); });
+    const r = RT.routes[RT.sel];
+    if (r) { const p = routePath(r); ctx.strokeStyle = C.surface; ctx.lineWidth = 9; ctx.stroke(p); ctx.strokeStyle = C.accent; ctx.lineWidth = 5; ctx.stroke(p); }
+    const plan = RT.plans[RT.sel];
+    const at = s => { const i = stPoints[s][0]; return toScreen(X[i], Y[i]); };
+    const circle = (x, y, rad, fill, stroke, w) => { ctx.beginPath(); ctx.arc(x, y, rad, 0, 6.2832); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = w; ctx.strokeStyle = stroke; ctx.stroke(); };
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    if (plan) {
+      for (const st of plan.stops) for (const o of st.alts) { const [x, y] = at(o.e.s); circle(x, y, 6, C.surface, C.accent, 2.5); routeHits.push({ x, y, r: 9, s: o.e.s }); }
+      plan.stops.forEach((st, n) => { const [x, y] = at(st.e.s); circle(x, y, 12, st.forced ? css("--u2") : C.accent, C.surface, 2.5);
+        ctx.fillStyle = "#fff"; ctx.font = `700 12px ${C.font}`; ctx.fillText(String(n + 1), x, y + 0.5); routeHits.push({ x, y, r: 14, s: st.e.s }); });
+    }
+    for (const [pl, label, col] of [[RT.from, "A", css("--good")], [RT.to, "B", C.critical]]) { if (!pl) continue;
+      const [x, y] = toScreen(mercX(pl.lon), mercY(pl.lat)); circle(x, y, 11, col, C.surface, 3);
+      ctx.fillStyle = "#fff"; ctx.font = `700 11px ${C.font}`; ctx.fillText(label, x, y + 0.5); }
+    ctx.textAlign = "start";
+  }
+  const routeHit = (x, y) => { for (let k = routeHits.length - 1; k >= 0; k--) { const h = routeHits[k]; if ((h.x - x) ** 2 + (h.y - y) ** 2 <= h.r ** 2) return h; } return null; };
+  function routeTo(s) {
+    const i = stPoints[s][0]; if (RT.routes.length || RT.loading) clearRoutes(); RT.to = { name: stTitle(s), lat: lat[i], lon: lon[i] };
+    if (state.tab !== "route") document.querySelector('#tabs [data-tab="route"]').click();
+    else renderPane();
+    if (RT.from) fetchRoutes(); else setTimeout(() => $("rtFrom")?.focus(), 50);
+  }
+
   // ================================================================== Start
   const simulated = /simul/i.test(D.meta.source);
-  $("src").textContent = `${simulated ? "Belegung simuliert" : "Echtzeitdaten"} · ${fmtDay.format(new Date(W0 * 1000))} – ${fmtDay.format(new Date(W1 * 1000))}`;
-  $("src").title = D.meta.source;
+  $("src").textContent = `${simulated ? "Simulierte Belegung" : "Live-Daten"} · Stand ${fmtDT.format(new Date(W1 * 1000))}`;
+  $("src").title = `${D.meta.source} · ${spanText()} gemessen zwischen ${fmtDay.format(new Date(W0 * 1000))} und ${fmtDay.format(new Date(W1 * 1000))}`;
   readColors(); updateMask(); syncTop(); updateLayerBtn();
   $("loading").remove();
   addEventListener("resize", resize); resize();
@@ -1452,7 +1927,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   const onTheme = () => { readColors(); renderPane(); if (state.station >= 0) renderDetail(); if (state.drawer) renderAnalysis(); drawMap(); };
   matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", onTheme);
   new MutationObserver(onTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-  window.__afir = { D, state, view, mask, labStats, drawNow, forecast, buildHexes, applyFilters, priceInfo, shortPrice, openStation, stPoints, get osmOK() { return osmOK; } };
+  window.__afir = { D, state, RT, planRoute, corridor, fetchRoutes, setPlace, view, mask, labStats, drawNow, forecast, buildHexes, applyFilters, priceInfo, shortPrice, openStation, stPoints, get osmOK() { return osmOK; } };
 })();
 </script>
 
