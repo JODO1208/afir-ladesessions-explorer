@@ -257,6 +257,20 @@ details.more > div { display: grid; gap: 14px; }
 .badge.good { background: color-mix(in srgb, var(--good) 16%, transparent); }
 .badge.warn { background: color-mix(in srgb, var(--u2) 22%, transparent); }
 .badge.bad { background: color-mix(in srgb, var(--critical) 16%, transparent); }
+
+/* Wetter & Verkehr */
+.cond { display: grid; gap: 12px; }
+.cond > div { display: grid; gap: 6px; }
+.cond .lab { font-size: 12px; font-weight: 600; color: var(--muted); }
+.wxstrip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.wxc { display: grid; gap: 1px; flex: 0 0 auto; background: var(--raised); border-radius: 10px; padding: 5px 8px; font-size: 12px; }
+.wxc b { font-size: 13px; }
+.wxc span { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.incs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 13px; }
+.incs li { display: flex; gap: 8px; align-items: flex-start; }
+.sev { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 3px; margin-top: 4px; background: var(--muted); }
+.sev.s1 { background: var(--u2); } .sev.s2 { background: var(--u3, #e8590c); } .sev.s3 { background: var(--critical); }
+.tl .jam { font-size: 12px; color: var(--critical); font-weight: 600; }
 details.alts > summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--accent); }
 details.alts .alt { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 8px; align-items: center; padding: 6px 8px; border-radius: 10px; background: var(--raised); margin-top: 4px; }
 details.alts .alt .s { grid-column: 1; }
@@ -956,7 +970,9 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     hover(e.clientX, e.clientY);
   });
   function hover(x, y) {
-    if (state.tab === "route") { const h = routeHit(x, y); if (h) { canvas.style.cursor = "pointer"; showTip(`<b>${esc(stTitle(h.s))}</b><br>${esc(D.brands[ST.brand[h.s]])}<br>${esc(stationSummary(h.s).mix)}`, x, y); return; } }
+    if (state.tab === "route") { const h = routeHit(x, y); if (h?.inc) { const v = h.inc; canvas.style.cursor = "default";
+        showTip(`<b>${esc(v.road.replace(/^A/, "A "))} · ${esc(v.what)}</b><br>${esc(v.title)}${v.dir ? "<br>Richtung " + esc(v.dir.replace(/^.*->\s*/, "")) : ""}${v.cause ? "<br>" + esc(v.cause) : ""}${v.delay ? `<br>≈ +${durText(v.delay)}${v.guessed ? " (geschätzt)" : ""}` : ""}`, x, y); return; }
+      if (h) { canvas.style.cursor = "pointer"; showTip(`<b>${esc(stTitle(h.s))}</b><br>${esc(D.brands[ST.brand[h.s]])}<br>${esc(stationSummary(h.s).mix)}`, x, y); return; } }
     if (state.tab === "gaps") { const c = hexAt(x, y); if (c) { canvas.style.cursor = "pointer"; showTip(hexTip(c), x, y); return; } }
     const i = pick(x, y);
     if (i < 0) { tip.hidden = true; canvas.style.cursor = state.tab === "forecast" || (state.tab === "route" && (!RT.from || !RT.to)) ? "crosshair" : ""; return; }
@@ -971,7 +987,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   };
   function click(x, y) {
     if (state.tab === "route") {
-      const h = routeHit(x, y); if (h) { openStation(h.s); return; }
+      const h = routeHit(x, y); if (h?.inc) return; if (h) { openStation(h.s); return; }
       if (!RT.from || !RT.to) {                       // solange Start oder Ziel fehlt, setzt ein Tipp den Ort
         const la = invY((y - view.ty) / view.k), lo = invX((x - view.tx) / view.k), town = nearestTown(la, lo);
         setPlace(RT.from ? "to" : "from", { name: town ? "bei " + town : "Kartenpunkt", lat: la, lon: lo }); return; }
@@ -1017,7 +1033,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     $("status").hidden = state.tab === "route";
     if (state.tab === "route") {
       const dot = (bg, bd, t, r = 10) => `<span style="display:inline-flex;align-items:center;gap:5px"><i style="width:${r}px;height:${r}px;border-radius:50%;background:${bg};border:2px solid ${bd};display:inline-block"></i>${t}</span>`;
-      L.innerHTML = `<span class="t">Route</span><span class="legend-row" style="flex-wrap:wrap;gap:4px 10px;justify-content:flex-start">${dot(C.accent, C.surface, "Ladestopp", 12)}${dot(C.surface, C.accent, "Alternative", 9)}<span style="display:inline-flex;align-items:center;gap:5px"><i style="width:16px;height:4px;border-radius:2px;background:${C.muted};display:inline-block"></i>andere Route</span></span>`;
+      L.innerHTML = `<span class="t">Route</span><span class="legend-row" style="flex-wrap:wrap;gap:4px 10px;justify-content:flex-start">${dot(C.accent, C.surface, "Ladestopp", 12)}${dot(C.surface, C.accent, "Alternative", 9)}<span style="display:inline-flex;align-items:center;gap:5px"><i style="width:16px;height:4px;border-radius:2px;background:${C.muted};display:inline-block"></i>andere Route</span>${RT.useTraffic && RT.routes[RT.sel]?.incidents?.some(x => x.sev > 0 || x.closure) ? `<span style="display:inline-flex;align-items:center;gap:5px"><svg width="12" height="11" viewBox="0 0 16 15"><path d="M8 0 16 15H0z" fill="${C.critical}"/></svg>Stau/Sperrung</span>` : ""}</span>`;
       return;
     }
     if (state.tab === "gaps") {
@@ -1537,6 +1553,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   const PLUG_MIN = 4;          // Minuten zum Anstecken/Freischalten
   const RT = {
     from: null, to: null, routes: [], sel: 0, fixed: [], plans: [], loading: false, error: "", reqId: 0,
+    useWeather: true, useTraffic: true, wxState: "", trafficState: "", trafficAt: 0, trafficRoads: 0,
     car: { preset: "mid", bat: 77, cons: 19, kw: 175, soc: 80, reserve: 10, target: 80, detour: 3, plug: "ccs", minKw: 0 },
   };
   const autoMinKw = () => Math.max(50, Math.min(150, Math.round(RT.car.kw * 0.5 / 50) * 50));
@@ -1582,7 +1599,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     const refs = new Map();                                              // Autobahn/Bundesstraße → km auf dieser Route
     for (const l of r.legs) for (const st of l.steps || []) for (const ref of (st.ref || "").split(";").map(x => x.trim()).filter(x => /^[AB] ?\d/.test(x)))
       refs.set(ref, (refs.get(ref) || 0) + st.distance / 1000);
-    return { X: Xr, Y: Yr, km: total, min: r.duration / 60, sLat, sLon, sKm, via, refs, cSig: "", cands: [] };
+    return { X: Xr, Y: Yr, km: total, min: r.duration / 60, sLat, sLon, sKm, via, refs, cSig: "", cands: [], wx: null, effKm: null, incidents: [] };
   }
   async function fetchRoutes() {
     const { from, to } = RT; if (!from || !to) return;
@@ -1610,6 +1627,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
       r.label = RT.routes.length > 1 && own.length ? own.join(", ") : r.via;
     }
     planAll(); fitRoute(); renderRouteResult();
+    fetchWeather(id); fetchTraffic(id);                // laufen parallel nach, danach wird neu geplant
   }
 
   // ---------------------------------------------------------------- Korridor: Ladestationen entlang der Route
@@ -1647,22 +1665,47 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     return { p: v, live: live != null, fc: fc != null };
   }
 
+  // Energie entlang der Route als "effektive Kilometer" (Strecke × Wetterfaktor); ohne Wetter = echte Kilometer
+  const wxOn = r => RT.useWeather && r.effKm;
+  function effAt(r, x) {
+    if (!wxOn(r)) return x;
+    const K = r.sKm, E = r.effKm, n = K.length; if (x <= 0) return 0; if (x >= K[n - 1]) return E[n - 1] + (x - K[n - 1]);
+    let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (K[m] <= x) lo = m; else hi = m; }
+    return E[lo] + (E[hi] - E[lo]) * (x - K[lo]) / Math.max(1e-9, K[hi] - K[lo]);
+  }
+  function kmForEff(r, y) {
+    if (!wxOn(r)) return y;
+    const K = r.sKm, E = r.effKm, n = K.length; if (y <= 0) return 0; if (y >= E[n - 1]) return K[n - 1] + (y - E[n - 1]);
+    let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (E[m] <= y) lo = m; else hi = m; }
+    return K[lo] + (K[hi] - K[lo]) * (y - E[lo]) / Math.max(1e-9, E[hi] - E[lo]);
+  }
+  function factorAt(r, x) { if (!wxOn(r)) return 1; let b = r.wx[0]; for (const p of r.wx) if (Math.abs(p.at - x) < Math.abs(b.at - x)) b = p; return b.f ?? 1; }
+  // Verkehr: Verzögerung einer Meldung zählt voll, wenn man in der nächsten Stunde dort ist, und läuft bis 3 h auf null aus
+  const trafficWeight = m => m <= 60 ? 1 : m >= 180 ? 0 : (180 - m) / 120;
+  function travel(r, a, b, t, acc) {
+    const mpk = r.min / Math.max(1, r.km); let m = (b - a) * mpk;
+    if (RT.useTraffic && r.incidents) for (const x of r.incidents) if (x.at > a && x.at <= b && x.delay > 0) {
+      const tx = t + (x.at - a) * mpk, d = x.delay * trafficWeight(tx); m += d; if (acc) { acc.v += d; acc.by.set(x, { t: tx, d }); } }
+    return m;
+  }
+
   // ---------------------------------------------------------------- Ladestopps planen
   function planRoute(r, fixed) {
     const car = RT.car, B = car.bat, c = car.cons / 100, res = car.reserve / 100, tgt = Math.max(res + 0.1, car.target / 100);
-    const cands = corridor(r), L = r.km, minPerKm = r.min / Math.max(1, r.km), t0 = Date.now();
+    const cands = corridor(r), L = r.km, t0 = Date.now(), jam = { v: 0, by: new Map() };
+    const use = (a, b) => c * (effAt(r, b) - effAt(r, a)) / B;                 // Akkuanteil für km a → b (mit Wetter)
+    const offMin = e => e.off * DETOUR / DETOUR_KMH * 60, offUse = e => e.off * DETOUR * c * factorAt(r, e.at) / B;
     const stops = []; let pos = 0, soc = car.soc / 100, t = 0, gap = null;
-    const offMin = e => e.off * DETOUR / DETOUR_KMH * 60;
     for (let n = 0; n < 25; n++) {
-      if (soc - (L - pos) * c / B >= res - 1e-9) break;                       // Ziel erreichbar
-      const reach = pos + Math.max(0, soc - res) * B / c;
+      if (soc - use(pos, L) >= res - 1e-9) break;                               // Ziel erreichbar
+      const reach = kmForEff(r, effAt(r, pos) + Math.max(0, soc - res) * B / c);
       const opts = [];
       for (const e of cands) {
         if (e.at <= pos + 1) continue; if (e.at > reach) break;
-        const arr = soc - (e.at - pos + e.off * DETOUR) * c / B; if (arr < res - 1e-9) continue;
-        const eta = t0 + (t + (e.at - pos) * minPerKm + offMin(e)) * 60000, av = availability(e, eta);
+        const arr = soc - use(pos, e.at) - offUse(e); if (arr < res - 1e-9) continue;
+        const eta = t0 + (t + travel(r, pos, e.at, t) + offMin(e)) * 60000, av = availability(e, eta);
         const progress = (e.at - pos) / Math.max(1, reach - pos), pow = Math.min(e.kw, car.kw) / car.kw;
-        if (e.ppk === undefined) e.ppk = stopPrice(e, 0).perKwh;           // Preis je kWh (Ad-hoc), falls bekannt
+        if (e.ppk === undefined) e.ppk = stopPrice(e, 0).perKwh;               // Preis je kWh (Ad-hoc), falls bekannt
         const pricey = e.ppk == null ? 0.3 : Math.max(0, Math.min(1, (e.ppk - 0.45) / 0.45));
         opts.push({ e, arr, eta, av, score: 0.4 * progress + 0.3 * (av.p ?? 0.55) + 0.3 * pow + 0.05 * Math.min(1, e.pts.length / 6) - 0.12 * e.off / Math.max(0.5, car.detour) - 0.08 * pricey });
       }
@@ -1671,16 +1714,16 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
       if (fixed[n] != null) {
         const e = cands.find(x => x.s === fixed[n]);
         if (e && e.at > pos) { pick = opts.find(o => o.e === e);
-          if (!pick) { const arr = soc - (e.at - pos + e.off * DETOUR) * c / B, eta = t0 + (t + (e.at - pos) * minPerKm + offMin(e)) * 60000; pick = { e, arr, eta, av: availability(e, eta) }; forced = true; } }
+          if (!pick) { const arr = soc - use(pos, e.at) - offUse(e), eta = t0 + (t + travel(r, pos, e.at, t) + offMin(e)) * 60000; pick = { e, arr, eta, av: availability(e, eta) }; forced = true; } }
       }
       if (!pick) pick = opts[0];
       if (!pick) { gap = { from: pos, to: Math.min(L, reach) }; break; }
-      const e = pick.e, back = e.off * DETOUR * c / B;
-      const need = (L - e.at) * c / B + res + back;                            // reicht bis zum Ziel?
+      const e = pick.e, back = offUse(e);
+      const need = use(e.at, L) + res + back;                                   // reicht bis zum Ziel?
       // bis "Laden bis" – reicht etwas mehr (höchstens +15 Prozentpunkte) bis ins Ziel, lieber länger laden als noch einmal halten
       const to = Math.max(pick.arr, need <= tgt ? Math.min(tgt, need + 0.03) : need <= Math.min(1, tgt + 0.15) ? Math.min(1, need + 0.02) : tgt);
       const kwh = (to - pick.arr) * B, eff = Math.min(e.kw, car.kw), mins = kwh > 0.1 ? chargeMinutes(pick.arr, to, B, eff) : 0;
-      t += (e.at - pos) * minPerKm + 2 * offMin(e) + mins;
+      t += travel(r, pos, e.at, t, jam) + 2 * offMin(e) + mins;
       // Alternativen: die zwei nächstbesten + die beste an einem anderen Ort (mehr als 5 km entfernt)
       const others = opts.filter(o => o.e !== e), alts = others.slice(0, 2), away = others.find(o => !alts.includes(o) && Math.abs(o.e.at - e.at) > 5);
       if (away) alts.push(away); else if (others[2]) alts.push(others[2]);
@@ -1688,10 +1731,10 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
       soc = to - back; pos = e.at;
     }
     let arrive = null;
-    if (!gap) { t += (L - pos) * minPerKm; arrive = soc - (L - pos) * c / B; }
+    if (!gap) { t += travel(r, pos, L, t, jam); arrive = soc - use(pos, L); }
     const chargeMin = stops.reduce((a, s) => a + s.mins, 0), cost = stops.reduce((a, s) => s.price?.cost != null ? a + s.price.cost : a, 0);
-    return { stops, gap, total: t, chargeMin, drive: t - chargeMin, arrive, eta: t0 + t * 60000, kwh: stops.reduce((a, s) => a + s.kwh, 0),
-             cost, costAll: stops.every(s => s.price?.cost != null) };
+    return { stops, gap, total: t, chargeMin, drive: t - chargeMin, traffic: jam.v, jams: jam.by, t0, arrive, eta: t0 + t * 60000, kwh: stops.reduce((a, s) => a + s.kwh, 0),
+             cost, costAll: stops.every(s => s.price?.cost != null), wxExtra: wxOn(r) ? effAt(r, L) / Math.max(1, L) - 1 : null };
   }
   // Ladezeit: bis 80 % mit Ø 75 % der Leistung, darüber deutlich langsamer (Ø 35 %)
   function chargeMinutes(a, b, B, eff) {
@@ -1712,6 +1755,132 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     userMoved = true; fitBox(a, b, c, d, 40); drawMap();
   }
 
+  // ---------------------------------------------------------------- Wetter (Open-Meteo) und Verkehrslage (Autobahn GmbH)
+  const OPEN_METEO = "https://api.open-meteo.com/v1/forecast";
+  const AUTOBAHN = "https://verkehr.autobahn.de/o/autobahn/";
+  async function fetchJson(url, ms) {
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), ms);
+    try { const r = await fetch(url, { signal: ctl.signal }); if (!r.ok) throw new Error(String(r.status)); return await r.json(); } finally { clearTimeout(tm); }
+  }
+  const bearing = (la1, lo1, la2, lo2) => { const f = Math.PI / 180, y = Math.sin((lo2 - lo1) * f) * Math.cos(la2 * f), x = Math.cos(la1 * f) * Math.sin(la2 * f) - Math.sin(la1 * f) * Math.cos(la2 * f) * Math.cos((lo2 - lo1) * f); return (Math.atan2(y, x) / f + 360) % 360; };
+  // Wetterpunkte: Start, Ziel und dazwischen etwa alle 25–60 km, mit Fahrtrichtung (für Gegen-/Rückenwind)
+  function weatherPoints(r) {
+    const step = Math.max(25, r.km / 14), n = r.sKm.length, pts = []; let next = 0;
+    for (let k = 0; k < n; k++) if (r.sKm[k] >= next || k === n - 1) {
+      const a = Math.max(0, k - 6), b = Math.min(n - 1, k + 6);
+      pts.push({ at: r.sKm[k], lat: r.sLat[k], lon: r.sLon[k], brg: bearing(r.sLat[a], r.sLon[a], r.sLat[b], r.sLon[b]) }); next = r.sKm[k] + step;
+    }
+    return pts;
+  }
+  async function fetchWeather(id) {
+    const all = []; for (const r of RT.routes) { r.wx = weatherPoints(r); all.push(...r.wx); }
+    RT.wxState = "loading";
+    try {
+      const j = await fetchJson(`${OPEN_METEO}?latitude=${all.map(p => p.lat.toFixed(3)).join(",")}&longitude=${all.map(p => p.lon.toFixed(3)).join(",")}`
+        + "&hourly=temperature_2m,precipitation,snowfall,weather_code,wind_speed_10m,wind_direction_10m&forecast_days=3&timeformat=unixtime&timezone=GMT", 15000);
+      if (id !== RT.reqId) return;
+      const arr = Array.isArray(j) ? j : [j]; all.forEach((p, i) => { p.h = arr[i]?.hourly || null; });
+      RT.wxState = all.some(p => p.h) ? "ok" : "error";
+    } catch (_) { if (id !== RT.reqId) return; RT.wxState = "error"; }
+    applyConditions();
+  }
+  // Wetter am Wetterpunkt zur erwarteten Uhrzeit → Faktor auf den Verbrauch (Basis: 15 °C, trocken, windstill)
+  function wxAt(p, ms) {
+    if (!p.h) return { f: 1, ok: false };
+    const ts = p.h.time, sec = ms / 1000; let i = 0; while (i + 1 < ts.length && ts[i + 1] <= sec) i++;
+    const T = p.h.temperature_2m[i], pr = p.h.precipitation[i] ?? 0, sn = p.h.snowfall?.[i] ?? 0, code = p.h.weather_code[i] ?? 0;
+    const ws = p.h.wind_speed_10m[i] ?? 0, wd = p.h.wind_direction_10m[i] ?? 0;
+    const head = Math.max(-60, Math.min(60, ws * Math.cos((wd - p.brg) * Math.PI / 180)));      // + = Gegenwind
+    const snowy = sn > 0.05 || [71, 73, 75, 77, 85, 86].includes(code);
+    const fT = T == null ? 0 : T < 15 ? (15 - T) * 0.012 : T > 28 ? (T - 28) * 0.006 : 0;       // Heizung/Akku bzw. Klima
+    const fWet = snowy ? 0.12 : pr >= 2 ? 0.08 : pr >= 0.2 ? 0.05 : 0;                          // nasse Fahrbahn, Schnee
+    const fWind = 0.55 * (((120 + head) / 120) ** 2 - 1);                                       // Luftwiderstand bei ~120 km/h
+    const icy = T != null && T <= 1 && (pr > 0 || snowy || [56, 57, 66, 67].includes(code));
+    return { ok: true, T, pr, sn, code, ws, head, eta: ms, icy, f: Math.max(0.85, Math.min(1.6, 1 + fT + fWet + fWind)) };
+  }
+  const WX_TEXT = c => c === 0 ? "klar" : c <= 2 ? "teils bewölkt" : c === 3 ? "bedeckt" : c <= 48 ? "Nebel" : c <= 55 ? "Nieselregen" : c <= 57 ? "gefrierender Niesel"
+    : c <= 63 ? "Regen" : c <= 65 ? "starker Regen" : c <= 67 ? "gefrierender Regen" : c <= 77 ? "Schnee" : c <= 82 ? "Regenschauer" : c <= 86 ? "Schneeschauer" : "Gewitter";
+  const WX_ICON = c => c <= 1 ? "☀" : c <= 3 ? "☁" : c <= 48 ? "≋" : (c >= 71 && c <= 77) || c === 85 || c === 86 ? "❄" : c >= 95 ? "⚡" : "☂";
+
+  // Verkehrsmeldungen je Autobahn (5 Minuten zwischengespeichert)
+  const trafficCache = new Map();
+  async function roadEvents(road) {
+    const hit = trafficCache.get(road); if (hit && Date.now() - hit.t < 300000) return hit.items;
+    const [w, cl] = await Promise.all(["warning", "closure"].map(sv => fetchJson(`${AUTOBAHN}${road}/services/${sv}`, 12000).then(j => j[sv] || []).catch(() => null)));
+    if (w == null && cl == null) throw new Error("nicht erreichbar");
+    const items = [...(w || []).map(x => ({ ...x, kind: "warning", road })), ...(cl || []).filter(x => x.isBlocked === "true" && !x.future).map(x => ({ ...x, kind: "closure", road }))];
+    trafficCache.set(road, { t: Date.now(), items }); return items;
+  }
+  async function fetchTraffic(id) {
+    const roads = [...new Set(RT.routes.flatMap(r => [...r.refs.keys()]).filter(x => /^A ?\d/.test(x)).map(x => x.replace(/\s+/g, "")))].slice(0, 30);
+    RT.trafficState = "loading"; const items = []; let fail = 0;
+    await Promise.all(roads.map(rd => roadEvents(rd).then(x => items.push(...x)).catch(() => fail++)));
+    if (id !== RT.reqId) return;
+    const prev = RT.trafficState, sig0 = RT.routes.map(r => (r.incidents || []).map(x => x.at + ":" + x.delay + ":" + x.sev).join()).join("|");
+    RT.trafficState = roads.length && fail === roads.length ? "error" : "ok"; RT.trafficAt = Date.now(); RT.trafficRoads = roads.length;
+    try { for (const r of RT.routes) r.incidents = matchIncidents(r, items); } catch (err) { console.error(err); RT.trafficState = "error"; for (const r of RT.routes) r.incidents = []; }
+    const sig1 = RT.routes.map(r => r.incidents.map(x => x.at + ":" + x.delay + ":" + x.sev).join()).join("|");
+    if (prev === RT.trafficState && sig0 === sig1) { const st = document.querySelector(".cond"); if (st) renderRouteResultKeepOpen(); return; }   // nichts Neues
+    applyConditions();
+  }
+  const JAM = { STATIONARY_TRAFFIC: ["Stau", 3], QUEUING_TRAFFIC: ["stockender Verkehr", 2], SLOW_TRAFFIC: ["zähfließender Verkehr", 1], HEAVY_TRAFFIC: ["dichter Verkehr", 1] };
+  function nearestSample(r, la, lo, maxKm) {
+    let best = -1, bd = maxKm;
+    for (let k = 0; k < r.sLat.length; k++) { if (Math.abs(r.sLat[k] - la) > 0.02) continue; const d = km(la, lo, r.sLat[k], r.sLon[k]); if (d < bd) { bd = d; best = k; } }
+    return best;
+  }
+  // Meldung gehört zur Route, wenn Anfang und Ende an der Route liegen und die Fahrtrichtung stimmt
+  function matchIncidents(r, items) {
+    const out = [];
+    for (const x of items) {
+      let pts = x.geometry?.coordinates?.map(([lo, la]) => [la, lo]);
+      if (!pts?.length && x.extent) { const v = x.extent.split(",").map(Number); pts = [[v[0], v[1]], [v[2], v[3]]]; }
+      if (!pts?.length) continue;
+      const [a, b] = [pts[0], pts[pts.length - 1]], k0 = nearestSample(r, a[0], a[1], 0.5); if (k0 < 0) continue;
+      const k1 = nearestSample(r, b[0], b[1], 0.5); if (k1 < 0 || k1 < k0) continue;
+      if (k1 === k0) {                                   // kurze Meldung: Richtung über den Winkel prüfen
+        if (km(a[0], a[1], b[0], b[1]) < 0.03) continue;
+        const kA = Math.max(0, k0 - 2), kB = Math.min(r.sLat.length - 1, k0 + 2);
+        const d = Math.abs(((bearing(a[0], a[1], b[0], b[1]) - bearing(r.sLat[kA], r.sLon[kA], r.sLat[kB], r.sLon[kB])) + 540) % 360 - 180); if (d > 60) continue;
+      }
+      // Ereignisse stehen als "- …"-Zeilen in der Beschreibung (z. B. "- Vollsperrung", "- Unfall"), sonst "Unfall, seit …"
+      const desc = (x.description || []).map(l => String(l).trim()), ev = desc.filter(l => /^- /.test(l)).map(l => l.slice(2).trim()).filter(l => l && !/:\s*\d/.test(l));
+      const txt = desc.join(" "), vTxt = +(txt.match(/Durchschnittsgeschwindigkeit:?\s*(\d+)/i)?.[1] || 0), dTxt = +(txt.match(/Verzögerung:?\s*(\d+)\s*Min/i)?.[1] || 0);
+      const len = Math.max(0.3, r.sKm[k1] - r.sKm[k0]), speed = +x.averageSpeed || vTxt || null;
+      const jam = JAM[x.abnormalTrafficType] || (speed && speed < 80 ? JAM[speed < 20 ? "STATIONARY_TRAFFIC" : speed < 50 ? "QUEUING_TRAFFIC" : "SLOW_TRAFFIC"] : null);
+      let delay = +x.delayTimeValue || dTxt || 0;
+      if (!delay && speed && speed < 80) delay = Math.max(0, len / speed * 60 - len / 110 * 60);
+      const lead = desc.find(l => /^(Unfall|Panne|Stau|Baustelle|Glätte|Gegenstand|Brand|Fahrbahn)/i.test(l));
+      if (!ev.length && lead) ev.push(lead.split(",")[0].trim());
+      const full = x.kind === "closure" || ev.some(l => /Vollsperrung|^gesperrt$|^Richtungsfahrbahn gesperrt/i.test(l));
+      const causes = ev.filter(l => !/Vollsperrung|^gesperrt$|^Richtungsfahrbahn gesperrt|Stau|stockend|zähfließend/i.test(l));
+      let guessed = false; if (full && !delay) { delay = 15; guessed = true; }      // Dauer unbekannt: grob 15 min für Umleitung
+      out.push({ at: r.sKm[k0], end: r.sKm[k1], k0, k1, road: x.road, title: (x.title || "").replace(/^\S+\s*\|\s*/, ""), dir: (x.subtitle || "").trim(),
+                 what: full ? (x.kind === "closure" ? "Sperrung" : "Vollsperrung") : jam ? jam[0] : causes[0] || "Meldung", cause: (full || jam ? causes : causes.slice(1)).join(", "),
+                 sev: full ? 3 : jam ? jam[1] : delay > 0 || /Unfall|Panne|Gegenstand|Glätte|Brand|Personen|Tiere/i.test(causes.join()) ? 1 : 0,
+                 delay: Math.round(delay), guessed, speed, closure: full });
+    }
+    // geschätzte Sperrdauer nicht doppelt zählen, wenn an derselben Stelle schon eine gemeldete Verzögerung steht
+    for (const g of out) if (g.guessed && out.some(o => o !== g && !o.guessed && o.delay > 0 && o.at <= g.end + 2 && o.end >= g.at - 2)) { g.delay = 0; g.guessed = false; }
+    return out.sort((a, b) => a.at - b.at);
+  }
+  // Wetter zur passenden Uhrzeit neu bewerten, Energie entlang der Route neu aufsummieren, Plan neu rechnen
+  function applyConditions() {
+    for (const r of RT.routes) {
+      if (!r.wx || !r.wx.some(p => p.h)) { r.effKm = null; continue; }
+      for (const p of r.wx) Object.assign(p, wxAt(p, Date.now() + travel(r, 0, p.at, 0) * 1.12 * 60000));   // +12 % grob für Ladepausen
+      const E = new Float64Array(r.sKm.length); let j = 0;
+      for (let k = 1; k < r.sKm.length; k++) {
+        const mid = (r.sKm[k] + r.sKm[k - 1]) / 2;
+        while (j + 1 < r.wx.length && Math.abs(r.wx[j + 1].at - mid) <= Math.abs(r.wx[j].at - mid)) j++;
+        E[k] = E[k - 1] + (r.sKm[k] - r.sKm[k - 1]) * (r.wx[j].f ?? 1);
+      }
+      r.effKm = E;
+    }
+    if (RT.routes.length) planAll(); renderRouteResultKeepOpen(); renderLegend(); drawMap();
+  }
+  setInterval(() => { if (RT.routes.length && !document.hidden) fetchTraffic(RT.reqId); }, 300000);   // Verkehr alle 5 min auffrischen
+
   // ---------------------------------------------------------------- Orte suchen (eigene Ortsliste sofort, Adressen über Photon)
   let geoTimer = 0, geoCtl = null, rtSugItems = [], rtSugSel = -1, rtSugFor = null;
   function localPlaces(q) {
@@ -1731,7 +1900,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     el.innerHTML = items.map((it, n) => `<button type="button" data-sug="${n}" class="${n === rtSugSel ? "on" : ""}"><span>${esc(it.name)}</span>${it.sub ? `<span class="k">${esc(it.sub)}</span>` : ""}</button>`).join("");
     el.hidden = !items.length;
   }
-  function clearRoutes() { RT.reqId++; Object.assign(RT, { routes: [], plans: [], fixed: [], sel: 0, loading: false, error: "" }); renderRouteResult(); drawMap(); }
+  function clearRoutes() { RT.reqId++; Object.assign(RT, { routes: [], plans: [], fixed: [], sel: 0, loading: false, error: "", wxState: "", trafficState: "" }); renderRouteResult(); drawMap(); }
   function placeInput(which, value) {
     if (RT[which]) { RT[which] = null; clearRoutes(); }
     const q = norm(value.trim()); clearTimeout(geoTimer); geoCtl?.abort();
@@ -1791,6 +1960,56 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   }
   const batText = () => `${RT.car.bat} kWh · Reichweite ≈ ${nf0.format(rangeKm())} km`;
   const consText = () => `${nf1.format(RT.car.cons)} kWh/100 km`;
+  // Abschnitt "Wetter & Verkehr" im Ergebnis
+  function conditionsHtml(r, p) {
+    const sw = (k, on, l) => `<button type="button" class="chip${on ? " on" : ""}" data-cond="${k}" aria-pressed="${on}">${l}</button>`;
+    // Wetter
+    let wx;
+    if (!RT.useWeather) wx = `<span class="s">Nicht eingerechnet – Verbrauch wie eingestellt.</span>`;
+    else if (RT.wxState === "loading" || (!RT.wxState && !r.wx)) wx = `<span class="s">Wird geladen …</span>`;
+    else if (!r.effKm) wx = `<span class="s">Wetterdaten nicht erreichbar – gerechnet ohne Wetter.</span>`;
+    else {
+      const pts = r.wx.filter(x => x.ok), Ts = pts.map(x => x.T).filter(x => x != null);
+      const wet = pts.filter(x => x.pr >= 0.2 || x.sn > 0.05), icy = pts.filter(x => x.icy), head = Math.max(0, ...pts.map(x => x.head)), tail = Math.min(0, ...pts.map(x => x.head));
+      const extra = p.wxExtra ?? 0, ex = Math.round(extra * 100);
+      const parts = [`${nf0.format(Math.min(...Ts))} bis ${nf0.format(Math.max(...Ts))} °C`.replace(/^(-?\d+) bis \1 °C$/, "$1 °C")];
+      if (wet.length) parts.push(`${wet.some(x => x.sn > 0.05 || [71, 73, 75, 77, 85, 86].includes(x.code)) ? "Schnee" : "Regen"} ab km ${nf0.format(wet[0].at)}`); else parts.push("trocken");
+      if (head >= 15) parts.push(`Gegenwind bis ${nf0.format(head)} km/h`); else if (tail <= -15) parts.push(`Rückenwind bis ${nf0.format(-tail)} km/h`);
+      const strip = pickEven(pts, 6).map(x => `<span class="wxc" title="${esc(WX_TEXT(x.code))}, Wind ${nf0.format(x.ws)} km/h"><b>${WX_ICON(x.code)} ${nf0.format(x.T)}°</b><span>km ${nf0.format(x.at)} · ${fmtHM.format(new Date(x.eta))}</span></span>`).join("");
+      wx = `<span class="s">${parts.join(" · ")}</span>
+        <div class="badges">${badge(ex >= 10 ? "warn" : ex <= -3 ? "good" : "", ex >= 1 ? `Verbrauch ≈ +${ex} %` : ex <= -1 ? `Verbrauch ≈ −${-ex} %` : "Verbrauch wie eingestellt")}${icy.length ? badge("bad", `Glättegefahr ab km ${nf0.format(icy[0].at)}`) : ""}</div>
+        <div class="wxstrip">${strip}</div>`;
+    }
+    // Verkehr
+    let tr;
+    if (!RT.useTraffic) tr = `<span class="s">Nicht eingerechnet – Fahrzeit ohne Verkehrslage.</span>`;
+    else if (RT.trafficState === "loading" || !RT.trafficState) tr = `<span class="s">Wird geladen …</span>`;
+    else if (RT.trafficState === "error") tr = `<span class="s">Verkehrsmeldungen nicht erreichbar – Fahrzeit ohne Verkehrslage.</span>`;
+    else {
+      const inc = (r.incidents || []).filter(x => x.sev > 0 || x.closure);
+      tr = !inc.length ? `<span class="s">Keine Staus oder Sperrungen auf den Autobahnen der Route (Stand ${fmtHM.format(new Date(RT.trafficAt))}).</span>`
+        : `<span class="s">${inc.length} Meldung${inc.length > 1 ? "en" : ""} auf der Route${p.traffic >= 1 ? ` · ≈ +${durText(p.traffic)} eingerechnet` : ""} · Stand ${fmtHM.format(new Date(RT.trafficAt))}</span>
+          <ul class="incs">${inc.slice(0, 8).map(x => `<li><span class="sev s${x.sev}"></span><span><b>km ${nf0.format(x.at)} · ${esc(x.road.replace(/^A/, "A "))} · ${esc(x.what)}</b>${x.speed ? ` · Ø ${x.speed} km/h` : ""}<br><span class="s">${esc(x.title)}${x.cause ? " · " + esc(x.cause) : ""}<br>${jamNote(x, p)}</span></span></li>`).join("")}</ul>
+          ${inc.length > 8 ? `<span class="s">… und ${inc.length - 8} weitere</span>` : ""}`;
+    }
+    return `<div class="sect"><div class="sect-h"><h3>Wetter &amp; Verkehr</h3><div class="chips">${sw("weather", RT.useWeather, "Wetter")}${sw("traffic", RT.useTraffic, "Verkehr")}</div></div>
+      <div class="cond"><div><span class="lab">Wetter unterwegs</span>${wx}</div><div><span class="lab">Verkehrslage Autobahn</span>${tr}</div></div></div>`;
+  }
+  // Ergebnis neu zeichnen, ohne dass aufgeklappte Alternativen zuklappen
+  function renderRouteResultKeepOpen() {
+    const open = [...document.querySelectorAll("#rtResult details.alts")].map(d => d.open);
+    renderRouteResult(); document.querySelectorAll("#rtResult details.alts").forEach((d, k) => { if (open[k]) d.open = true; });
+  }
+  // Wann man die Stelle erreicht und wie viel davon eingerechnet ist
+  function jamNote(x, p) {
+    if (!x.delay) return x.closure ? "Zeitverlust steht in der Stau-Meldung daneben" : "ohne gemeldete Verzögerung";
+    const j = p.jams?.get(x); if (!j) return `meldet +${durText(x.delay)}${x.guessed ? " (geschätzt)" : ""} · liegt hinter einer Ladelücke`;
+    const when = `dort ca. ${fmtHM.format(new Date(p.t0 + j.t * 60000))}`;
+    if (j.d < 0.5) return `${when} · bis dahin vermutlich aufgelöst, nicht eingerechnet`;
+    return `${when} · +${durText(j.d)} eingerechnet${j.d < x.delay - 0.5 ? ` (gemeldet ${durText(x.delay)}, später weniger)` : ""}${x.guessed ? " · Dauer geschätzt" : ""}`;
+  }
+  const pickEven = (a, n) => a.length <= n ? a : Array.from({ length: n }, (_, k) => a[Math.round(k * (a.length - 1) / (n - 1))]);
+  const badge = (cls, t) => `<span class="badge ${cls}">${t}</span>`;
   function renderRouteResult() {
     const el = $("rtResult"); if (!el) return;
     if (RT.loading) { el.innerHTML = `<div class="callout"><div class="spin"></div><span>Route wird berechnet …</span></div>`; return; }
@@ -1807,9 +2026,8 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     const r = RT.routes[RT.sel], p = RT.plans[RT.sel], car = RT.car, now = Date.now();
     const nPriced = p.stops.filter(s => s.price.cost != null).length;
     const kpi = (l, v, d) => `<div class="kpi"><span class="k">${l}</span><span class="v">${v}</span><span class="d">${d}</span></div>`;
-    const kpis = `<div class="kpis">${kpi("Ankunft", p.gap ? "–" : timeText(p.eta), p.gap ? "Ziel so nicht erreichbar" : `mit ${nf0.format(p.arrive * 100)} % Akku`)}${kpi("Unterwegs", p.gap ? "–" : durText(p.total), `${durText(p.drive)} Fahrt + ${durText(p.chargeMin)} Laden`)}
+    const kpis = `<div class="kpis">${kpi("Ankunft", p.gap ? "–" : timeText(p.eta), p.gap ? "Ziel so nicht erreichbar" : `mit ${nf0.format(p.arrive * 100)} % Akku`)}${kpi("Unterwegs", p.gap ? "–" : durText(p.total), `${durText(p.drive)} Fahrt${p.traffic >= 1 ? ` (davon ${durText(p.traffic)} Stau)` : ""}${p.stops.length ? ` + ${durText(p.chargeMin)} Laden` : ""}`)}
       ${kpi("Ladestopps", String(p.stops.length), `${nf0.format(p.kwh)} kWh nachladen`)}${kpi("Ladekosten", !p.stops.length || !nPriced ? "–" : "≈ " + eur(p.cost), !p.stops.length ? "kein Laden nötig" : !nPriced ? "Preise der Stopps unbekannt" : p.costAll ? "Ad-hoc-Preise, ohne Abo" : `nur ${nPriced} von ${p.stops.length} Stopps mit Preis`)}</div>`;
-    const badge = (cls, t) => `<span class="badge ${cls}">${t}</span>`;
     const stopHtml = (s, n) => {
       const e = s.e, liveTxt = e.free + e.occ + e.down ? badge(e.free ? "good" : e.occ ? "warn" : "bad", `jetzt ${e.free} von ${e.pts.length} frei`) : badge("", "kein Live-Status");
       const ch = s.av.p == null ? "" : badge(s.av.p >= 0.8 ? "good" : s.av.p >= 0.5 ? "warn" : "bad", `bei Ankunft ${chanceText(s.av.p)} frei`);
@@ -1830,13 +2048,14 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     const gap = p.gap ? `<li><span class="dot w">!</span><div class="callout warn">${ICON_WARN}<span>Zwischen km ${nf0.format(p.gap.from)} und ${nf0.format(p.gap.to)} gibt es keine passende Ladestation höchstens ${car.detour} km neben der Route. Mehr Umweg erlauben, „Ladesäulen ab“ senken oder mit vollerem Akku starten.</span></div></li>` : "";
     el.innerHTML = `${RT.routes.length > 1 ? `<div class="sect"><div class="sect-h"><h3>Routen</h3><span class="hint">Zeit inkl. Laden</span></div><div class="rcards">${cards}</div></div>` : ""}
       ${kpis}
+      ${conditionsHtml(r, p)}
       <div class="sect"><div class="sect-h"><h3>Fahrplan${RT.routes.length > 1 ? ` · Route ${RT.sel + 1}` : ""}</h3>${(RT.fixed[RT.sel] || []).length ? `<button type="button" class="btn" id="rtReset" style="padding:3px 9px;font-size:12px">Vorschlag wiederherstellen</button>` : `<span class="hint">${nf0.format(r.km)} km</span>`}</div>
       <ol class="tl">
         <li><span class="dot a">A</span><div><div class="h"><b>${esc(RT.from.name)}</b><span class="time">${timeText(now)}</span></div><span class="s">Abfahrt mit ${car.soc} % Akku</span></div></li>
         ${p.stops.map(stopHtml).join("")}${gap}
         ${p.gap ? "" : `<li><span class="dot b">B</span><div><div class="h"><b>${esc(RT.to.name)}</b><span class="time">${timeText(p.eta)}</span></div><span class="s">Ankunft mit ${nf0.format(p.arrive * 100)} % Akku</span></div></li>`}
       </ol></div>
-      <p class="hint">Fahrzeit laut OpenStreetMap-Routing ohne Verkehrslage. Ladezeit geschätzt: bis 80 % mit Ø ${nf0.format(CHARGE_AVG * 100)} % der nutzbaren Ladeleistung, darüber langsamer. Chance auf freien Platz: kurzfristig Live-Status, später Prognose aus der gemessenen Auslastung. Umweg geschätzt (Luftlinie × ${nf1.format(DETOUR)}). Reihenfolge der Vorschläge: möglichst weit kommen, freier Platz, Ladeleistung, dann Umweg und Preis.</p>`;
+      <p class="hint">Fahrzeit laut OpenStreetMap-Routing; Verkehr: aktuelle Meldungen der Autobahn GmbH (nur Autobahnen, gemeldete Verzögerungen zählen voll in der ersten Stunde und laufen bis 3 h aus). Wetter: Open-Meteo-Vorhersage zur erwarteten Uhrzeit; Kälte, Nässe, Schnee und Gegenwind erhöhen den Verbrauch (Schätzung). Ladezeit geschätzt: bis 80 % mit Ø ${nf0.format(CHARGE_AVG * 100)} % der nutzbaren Ladeleistung, darüber langsamer. Chance auf freien Platz: kurzfristig Live-Status, später Prognose aus der gemessenen Auslastung. Umweg geschätzt (Luftlinie × ${nf1.format(DETOUR)}). Reihenfolge der Vorschläge: möglichst weit kommen, freier Platz, Ladeleistung, dann Umweg und Preis.</p>`;
   }
   const chanceText = p => p >= 0.95 ? "sehr wahrscheinlich" : `${nf0.format(Math.round(p * 20) * 5)} % Chance`;
   const ICON_WARN = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 20h20z"/><path d="M12 10v4"/><circle cx="12" cy="17" r=".8" fill="currentColor"/></svg>`;
@@ -1846,6 +2065,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     if (t.dataset.car) { const x = CARS.find(c => c.id === t.dataset.car); Object.assign(RT.car, { preset: x.id, bat: x.bat, cons: x.cons, kw: x.kw }); RT.fixed = RT.routes.map(() => []); renderPane(); replan(); return true; }
     if (t.dataset.plug) { RT.car.plug = t.dataset.plug; RT.fixed = RT.routes.map(() => []); renderPane(); replan(); return true; }
     if (t.dataset.minkw != null) { RT.car.minKw = +t.dataset.minkw; RT.fixed = RT.routes.map(() => []); renderPane(); replan(); return true; }
+    if (t.dataset.cond) { if (t.dataset.cond === "weather") RT.useWeather = !RT.useWeather; else RT.useTraffic = !RT.useTraffic; replan(); return true; }
     if (t.dataset.rt) { RT.sel = +t.dataset.rt; renderRouteResult(); drawMap(); return true; }
     if (t.dataset.alts) { const n = +t.dataset.alt, p = RT.plans[RT.sel]; RT.fixed[RT.sel] = [...p.stops.slice(0, n).map(s => s.e.s), +t.dataset.alts]; replan(); return true; }
     if (t.dataset.sug) { choosePlace(+t.dataset.sug); return true; }
@@ -1894,6 +2114,16 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
       ctx.strokeStyle = C.surface; ctx.lineWidth = 7; ctx.stroke(p); ctx.strokeStyle = C.muted; ctx.lineWidth = 4; ctx.stroke(p); });
     const r = RT.routes[RT.sel];
     if (r) { const p = routePath(r); ctx.strokeStyle = C.surface; ctx.lineWidth = 9; ctx.stroke(p); ctx.strokeStyle = C.accent; ctx.lineWidth = 5; ctx.stroke(p); }
+    if (r && RT.useTraffic && r.incidents) for (const x of r.incidents) {           // Staus und Sperrungen auf der gewählten Route
+      if (!(x.sev > 0 || x.closure)) continue;
+      const col = x.sev >= 3 ? C.critical : x.sev === 2 ? css("--u3") : css("--u2"), pts = [];
+      for (let k = x.k0; k <= x.k1; k++) pts.push(toScreen(mercX(r.sLon[k]), mercY(r.sLat[k])));
+      if (pts.length > 1) { ctx.beginPath(); pts.forEach(([a, b], k) => k ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.strokeStyle = col; ctx.lineWidth = 7; ctx.stroke(); }
+      const [mx, my] = pts[pts.length >> 1];
+      ctx.beginPath(); ctx.moveTo(mx, my - 9); ctx.lineTo(mx + 8, my + 6); ctx.lineTo(mx - 8, my + 6); ctx.closePath();
+      ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = C.surface; ctx.stroke();
+      routeHits.push({ x: mx, y: my, r: 11, inc: x });
+    }
     const plan = RT.plans[RT.sel];
     const at = s => { const i = stPoints[s][0]; return toScreen(X[i], Y[i]); };
     const circle = (x, y, rad, fill, stroke, w) => { ctx.beginPath(); ctx.arc(x, y, rad, 0, 6.2832); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = w; ctx.strokeStyle = stroke; ctx.stroke(); };
