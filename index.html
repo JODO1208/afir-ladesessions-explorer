@@ -235,6 +235,10 @@ details.more > summary { cursor: pointer; font-weight: 600; font-size: 13px; col
 details.more[open] > summary { margin-bottom: 12px; }
 details.more > div { display: grid; gap: 14px; }
 .rcards { display: grid; gap: 6px; }
+.navrow { display: flex; flex-wrap: wrap; gap: 8px; }
+.navrow .btn { text-decoration: none; }
+#rtDep { margin-top: 8px; width: 100%; font: inherit; font-size: 14px; color: var(--ink); background: var(--raised); border: 1px solid var(--line, transparent); border-radius: 10px; padding: 7px 10px; }
+#rtDep.dim { color: var(--muted); }
 .rcard { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; text-align: left; padding: 9px 11px; border-radius: 12px; border: 1.5px solid var(--line-2); background: var(--surface); cursor: pointer; }
 .rcard:hover { border-color: var(--accent); }
 .rcard.on { border-color: var(--accent); background: var(--accent-soft); }
@@ -1199,6 +1203,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     else if (t.dataset.s) { state.gaps.size = +t.dataset.s; hexCache = null; renderPane(); drawMap(); }
     else if (t.dataset.k) { state.brandSort = t.dataset.k; renderPane(); }
   });
+  $("pane").addEventListener("change", e => { if (state.tab === "route" && e.target.id === "rtDep") routeInput(e); });
   $("pane").addEventListener("input", e => {
     if (state.tab === "route" && routeInput(e)) return;
     if (e.target.id === "fcHour") { state.fc.h = +e.target.value; renderPaneKeepFocus("fcHour"); drawMap(); }
@@ -1560,7 +1565,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   const PLUG_MIN = 4;          // Minuten zum Anstecken/Freischalten
   const RT = {
     from: null, to: null, routes: [], sel: 0, fixed: [], plans: [], loading: false, error: "", reqId: 0,
-    useWeather: true, useTraffic: true, wxState: "", trafficState: "", trafficAt: 0, trafficRoads: 0,
+    depart: null, useWeather: true, useTraffic: true, wxState: "", trafficState: "", trafficAt: 0, trafficRoads: 0,
     car: { preset: "mid", bat: 77, cons: 19, kw: 175, soc: 80, reserve: 10, target: 80, detour: 3, plug: "ccs", minKw: 0 },
   };
   const autoMinKw = () => Math.max(50, Math.min(150, Math.round(RT.car.kw * 0.5 / 50) * 50));
@@ -1692,14 +1697,14 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   function travel(r, a, b, t, acc) {
     const mpk = r.min / Math.max(1, r.km); let m = (b - a) * mpk;
     if (RT.useTraffic && r.incidents) for (const x of r.incidents) if (x.at > a && x.at <= b && x.delay > 0) {
-      const tx = t + (x.at - a) * mpk, d = x.delay * trafficWeight(tx); m += d; if (acc) { acc.v += d; acc.by.set(x, { t: tx, d }); } }
+      const tx = t + (x.at - a) * mpk, d = x.delay * trafficWeight(leadMin() + tx); m += d; if (acc) { acc.v += d; acc.by.set(x, { t: tx, d }); } }
     return m;
   }
 
   // ---------------------------------------------------------------- Ladestopps planen
   function planRoute(r, fixed) {
     const car = RT.car, B = car.bat, c = car.cons / 100, res = car.reserve / 100, tgt = Math.max(res + 0.1, car.target / 100);
-    const cands = corridor(r), L = r.km, t0 = Date.now(), jam = { v: 0, by: new Map() };
+    const cands = corridor(r), L = r.km, t0 = departMs(), jam = { v: 0, by: new Map() };
     const use = (a, b) => c * (effAt(r, b) - effAt(r, a)) / B;                 // Akkuanteil für km a → b (mit Wetter)
     const offMin = e => e.off * DETOUR / DETOUR_KMH * 60, offUse = e => e.off * DETOUR * c * factorAt(r, e.at) / B;
     const stops = []; let pos = 0, soc = car.soc / 100, t = 0, gap = null;
@@ -1875,7 +1880,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   function applyConditions() {
     for (const r of RT.routes) {
       if (!r.wx || !r.wx.some(p => p.h)) { r.effKm = null; continue; }
-      for (const p of r.wx) Object.assign(p, wxAt(p, Date.now() + travel(r, 0, p.at, 0) * 1.12 * 60000));   // +12 % grob für Ladepausen
+      for (const p of r.wx) Object.assign(p, wxAt(p, departMs() + travel(r, 0, p.at, 0) * 1.12 * 60000));   // +12 % grob für Ladepausen
       const E = new Float64Array(r.sKm.length); let j = 0;
       for (let k = 1; k < r.sKm.length; k++) {
         const mid = (r.sKm[k] + r.sKm[k - 1]) / 2;
@@ -1937,6 +1942,71 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     if (RT.from && RT.to) fetchRoutes(); else { renderRouteResult(); drawMap(); }
   }
 
+  // ---------------------------------------------------------------- Abfahrtszeit, Navigation, Link, gemerkte Einstellungen
+  const departMs = () => RT.depart && RT.depart > Date.now() ? RT.depart : Date.now();
+  const leadMin = () => Math.max(0, (departMs() - Date.now()) / 60000);
+  const DEPART_MAX_H = 60;                                   // Wettervorhersage reicht rund 3 Tage
+  const pad2 = n => String(n).padStart(2, "0");
+  const localInput = ms => { const d = new Date(ms); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+  function departHtml() {
+    const later = RT.depart && RT.depart > Date.now(), now = Date.now(), tom = new Date(now + 86400000); tom.setHours(8, 0, 0, 0);
+    const chip = (v, l, on) => `<button type="button" class="chip${on ? " on" : ""}" data-dep="${v}">${l}</button>`;
+    return `<div class="field"><span class="lab">Abfahrt</span><div class="chips">${chip("now", "jetzt", !later)}${chip(60, "in 1 Std.", false)}${chip(180, "in 3 Std.", false)}${chip("tom", "morgen 8 Uhr", false)}</div>
+      <input id="rtDep" type="datetime-local" aria-label="Abfahrt: Datum und Uhrzeit" min="${localInput(now)}" max="${localInput(now + DEPART_MAX_H * 3600000)}" value="${localInput(departMs())}"${later ? "" : ' class="dim"'}></div>`;
+  }
+  function setDepart(ms) {
+    RT.depart = ms && ms > Date.now() + 5 * 60000 ? Math.min(ms, Date.now() + DEPART_MAX_H * 3600000) : null;
+    const box = $("rtDep")?.closest(".field"); if (box) box.outerHTML = departHtml();
+    if (RT.routes.length) applyConditions(); else renderRouteResult();
+  }
+  const stopLatLon = s => { const i = stPoints[s][0]; return [lat[i], lon[i]]; };
+  const ll = ([a, b]) => `${a.toFixed(5)},${b.toFixed(5)}`;
+  function navLinks(p) {
+    const pts = p.stops.map(s => stopLatLon(s.e.s)), A = [RT.from.lat, RT.from.lon], B = [RT.to.lat, RT.to.lon];
+    const g = `https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=${ll(A)}&destination=${ll(B)}${pts.length ? "&waypoints=" + encodeURIComponent(pts.map(ll).join("|")) : ""}`;
+    const first = pts[0] || B, a = `https://maps.apple.com/?dirflg=d&saddr=${ll(A)}&daddr=${ll(first)}`;
+    return `<div class="sect"><div class="sect-h"><h3>Losfahren</h3></div><div class="navrow">
+        <a class="btn" href="${g}" target="_blank" rel="noopener">In Google Maps öffnen</a>
+        <a class="btn" href="${a}" target="_blank" rel="noopener">${pts.length ? "Apple Karten: bis Stopp 1" : "In Apple Karten öffnen"}</a>
+        <button type="button" class="btn" id="rtShare">Link kopieren</button></div>
+      <p class="hint">Google Maps übernimmt ${pts.length > 1 ? `die ${pts.length} Ladestopps als Zwischenziele${pts.length > 3 ? " (in der Handy-App höchstens 3)" : ""}` : pts.length ? "den Ladestopp als Zwischenziel" : "Start und Ziel"}; Apple Karten kann per Link nur ein Ziel. Der Link enthält Start, Ziel und Fahrzeug – wer ihn bekommt, sieht diese Orte.</p></div>`;
+  }
+  function shareUrl() {
+    const c = RT.car, q = new URLSearchParams({ von: `${RT.from.name}|${RT.from.lat.toFixed(4)}|${RT.from.lon.toFixed(4)}`, nach: `${RT.to.name}|${RT.to.lat.toFixed(4)}|${RT.to.lon.toFixed(4)}`,
+      auto: [c.bat, c.cons, c.kw, c.soc, c.reserve, c.target, c.detour, c.plug, c.minKw, c.preset].join("|") });
+    if (RT.depart && RT.depart > Date.now()) q.set("ab", String(Math.round(RT.depart / 60000)));
+    return `${location.origin}${location.pathname}#route&${q}`;
+  }
+  async function copyShare(btn) {
+    const url = shareUrl();
+    try { await navigator.clipboard.writeText(url); btn.textContent = "Link kopiert ✓"; }
+    catch (_) { window.prompt("Link zum Kopieren:", url); }
+    setTimeout(() => { if (btn.isConnected) btn.textContent = "Link kopieren"; }, 2500);
+  }
+  const CAR_KEYS = { bat: [30, 120], cons: [12, 32], kw: [40, 350], soc: [10, 100], reserve: [5, 30], target: [50, 100], detour: [1, 10], minKw: [0, 150] };
+  function applyCar(o) {
+    if (!o || typeof o !== "object") return;
+    for (const [k, [lo, hi]] of Object.entries(CAR_KEYS)) { const v = +o[k]; if (Number.isFinite(v) && v >= lo && v <= hi) RT.car[k] = v; }
+    if (o.plug === "ccs" || o.plug === "chademo") RT.car.plug = o.plug;
+    RT.car.preset = CARS.some(x => x.id === o.preset) ? o.preset : "";
+  }
+  function saveCar() { try { localStorage.setItem("afir.car", JSON.stringify(RT.car)); } catch (_) { /* privat/voll: egal */ } }
+  function loadCar() { try { applyCar(JSON.parse(localStorage.getItem("afir.car") || "null")); } catch (_) { /* kaputt: Standard */ } }
+  // Geteilter Link: #route&von=Name|lat|lon&nach=…&auto=…&ab=Minuten
+  function routeFromHash() {
+    if (!location.hash.startsWith("#route")) return false;
+    const q = new URLSearchParams(location.hash.slice(7)), place = v => { const [name, a, b] = (v || "").split("|"); const la = +a, lo = +b;
+      return name && Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180 ? { name: name.slice(0, 80), lat: la, lon: lo } : null; };
+    const from = place(q.get("von")), to = place(q.get("nach")); if (!from || !to) return false;
+    const a = (q.get("auto") || "").split("|"), k = ["bat", "cons", "kw", "soc", "reserve", "target", "detour", "plug", "minKw", "preset"];
+    if (a.length >= 8) applyCar(Object.fromEntries(k.map((x, i) => [x, a[i]])));
+    const ab = +q.get("ab"); if (ab) RT.depart = ab * 60000 > Date.now() ? ab * 60000 : null;
+    history.replaceState(null, "", location.pathname + location.search);   // Orte nicht in der Adresszeile stehen lassen
+    RT.from = from; RT.to = to;
+    document.querySelector('#tabs [data-tab="route"]').click();
+    fetchRoutes(); return true;
+  }
+
   // ---------------------------------------------------------------- Oberfläche
   function paneRoute() {
     const c = RT.car, mk = minKw();
@@ -1949,6 +2019,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
         <div class="place"><span class="pin b" aria-hidden="true"></span><input id="rtTo" type="search" autocomplete="off" placeholder="Ziel: Ort oder Adresse" aria-label="Ziel" value="${esc(RT.to?.name || "")}"></div>
         <div class="rt-sug" id="rtSug" role="listbox" hidden></div>
       </div>
+      ${departHtml()}
       <div class="field"><span class="lab">Fahrzeug</span><div class="chips" id="rtCars">${CARS.map(x => `<button type="button" class="chip${c.preset === x.id ? " on" : ""}" data-car="${x.id}">${x.name}</button>`).join("")}</div></div>
       ${slider("rtBat", "Akku", batText(), 30, 120, 1, c.bat)}
       ${slider("rtSoc", "Akkustand bei Abfahrt", `${c.soc} %`, 10, 100, 5, c.soc)}
@@ -1994,10 +2065,11 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     else if (RT.trafficState === "error") tr = `<span class="s">Verkehrsmeldungen nicht erreichbar – Fahrzeit ohne Verkehrslage.</span>`;
     else {
       const inc = (r.incidents || []).filter(x => x.sev > 0 || x.closure);
-      tr = !inc.length ? `<span class="s">Keine Staus oder Sperrungen auf den Autobahnen der Route (Stand ${fmtHM.format(new Date(RT.trafficAt))}).</span>`
+      const late = leadMin() > 180 ? `<span class="s">Abfahrt erst in ${durText(leadMin())}: heutige Meldungen sind bis dahin vermutlich vorbei und werden nicht eingerechnet.</span>` : "";
+      tr = late + (!inc.length ? `<span class="s">Keine Staus oder Sperrungen auf den Autobahnen der Route (Stand ${fmtHM.format(new Date(RT.trafficAt))}).</span>`
         : `<span class="s">${inc.length} Meldung${inc.length > 1 ? "en" : ""} auf der Route${p.traffic >= 1 ? ` · ≈ +${durText(p.traffic)} eingerechnet` : ""} · Stand ${fmtHM.format(new Date(RT.trafficAt))}</span>
           <ul class="incs">${inc.slice(0, 8).map(x => `<li><span class="sev s${x.sev}"></span><span><b>km ${nf0.format(x.at)} · ${esc(x.road.replace(/^A/, "A "))} · ${esc(x.what)}</b>${x.speed ? ` · Ø ${x.speed} km/h` : ""}<br><span class="s">${esc(x.title)}${x.cause ? " · " + esc(x.cause) : ""}<br>${jamNote(x, p)}</span></span></li>`).join("")}</ul>
-          ${inc.length > 8 ? `<span class="s">… und ${inc.length - 8} weitere</span>` : ""}`;
+          ${inc.length > 8 ? `<span class="s">… und ${inc.length - 8} weitere</span>` : ""}`);
     }
     return `<div class="sect"><div class="sect-h"><h3>Wetter &amp; Verkehr</h3><div class="chips">${sw("weather", RT.useWeather, "Wetter")}${sw("traffic", RT.useTraffic, "Verkehr")}</div></div>
       <div class="cond"><div><span class="lab">Wetter unterwegs</span>${wx}</div><div><span class="lab">Verkehrslage Autobahn</span>${tr}</div></div></div>`;
@@ -2059,10 +2131,11 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
       ${conditionsHtml(r, p)}
       <div class="sect"><div class="sect-h"><h3>Fahrplan${RT.routes.length > 1 ? ` · Route ${RT.sel + 1}` : ""}</h3>${(RT.fixed[RT.sel] || []).length ? `<button type="button" class="btn" id="rtReset" style="padding:3px 9px;font-size:12px">Vorschlag wiederherstellen</button>` : `<span class="hint">${nf0.format(r.km)} km</span>`}</div>
       <ol class="tl">
-        <li><span class="dot a">A</span><div><div class="h"><b>${esc(RT.from.name)}</b><span class="time">${timeText(now)}</span></div><span class="s">Abfahrt mit ${car.soc} % Akku</span></div></li>
+        <li><span class="dot a">A</span><div><div class="h"><b>${esc(RT.from.name)}</b><span class="time">${timeText(p.t0)}</span></div><span class="s">Abfahrt mit ${car.soc} % Akku</span></div></li>
         ${p.stops.map(stopHtml).join("")}${gap}
         ${p.gap ? "" : `<li><span class="dot b">B</span><div><div class="h"><b>${esc(RT.to.name)}</b><span class="time">${timeText(p.eta)}</span></div><span class="s">Ankunft mit ${nf0.format(p.arrive * 100)} % Akku</span></div></li>`}
       </ol></div>
+      ${p.gap ? "" : navLinks(p)}
       <p class="hint">Fahrzeit laut OpenStreetMap-Routing; Verkehr: aktuelle Meldungen der Autobahn GmbH (nur Autobahnen, gemeldete Verzögerungen zählen voll in der ersten Stunde und laufen bis 3 h aus). Wetter: Open-Meteo-Vorhersage zur erwarteten Uhrzeit; Kälte, Nässe, Schnee und Gegenwind erhöhen den Verbrauch (Schätzung). Ladezeit geschätzt: bis 80 % mit Ø ${nf0.format(CHARGE_AVG * 100)} % der nutzbaren Ladeleistung, darüber langsamer. Chance auf freien Platz: kurzfristig Live-Status, später Prognose aus der gemessenen Auslastung. Umweg geschätzt (Luftlinie × ${nf1.format(DETOUR)}). Reihenfolge der Vorschläge: möglichst weit kommen, freier Platz, Ladeleistung, dann Umweg und Preis.</p>`;
   }
   function staleNote() {
@@ -2072,11 +2145,14 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   const chanceText = p => p >= 0.95 ? "sehr wahrscheinlich" : `${nf0.format(Math.round(p * 20) * 5)} % Chance`;
   const ICON_WARN = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 20h20z"/><path d="M12 10v4"/><circle cx="12" cy="17" r=".8" fill="currentColor"/></svg>`;
   let replanRaf = 0;
-  function replan() { cancelAnimationFrame(replanRaf); replanRaf = requestAnimationFrame(() => { if (RT.routes.length) planAll(); renderRouteResult(); drawMap(); }); }
+  function replan() { saveCar(); cancelAnimationFrame(replanRaf); replanRaf = requestAnimationFrame(() => { if (RT.routes.length) planAll(); renderRouteResult(); drawMap(); }); }
   function routeClick(t) {
     if (t.dataset.car) { const x = CARS.find(c => c.id === t.dataset.car); Object.assign(RT.car, { preset: x.id, bat: x.bat, cons: x.cons, kw: x.kw }); RT.fixed = RT.routes.map(() => []); renderPane(); replan(); return true; }
     if (t.dataset.plug) { RT.car.plug = t.dataset.plug; RT.fixed = RT.routes.map(() => []); renderPane(); replan(); return true; }
     if (t.dataset.minkw != null) { RT.car.minKw = +t.dataset.minkw; RT.fixed = RT.routes.map(() => []); renderPane(); replan(); return true; }
+    if (t.dataset.dep) { const v = t.dataset.dep, tom = new Date(Date.now() + 86400000); tom.setHours(8, 0, 0, 0);
+      setDepart(v === "now" ? null : v === "tom" ? tom.getTime() : Date.now() + +v * 60000); return true; }
+    if (t.id === "rtShare") { copyShare(t); return true; }
     if (t.dataset.cond) { if (t.dataset.cond === "weather") RT.useWeather = !RT.useWeather; else RT.useTraffic = !RT.useTraffic; replan(); return true; }
     if (t.dataset.rt) { RT.sel = +t.dataset.rt; renderRouteResult(); drawMap(); return true; }
     if (t.dataset.alts) { const n = +t.dataset.alt, p = RT.plans[RT.sel]; RT.fixed[RT.sel] = [...p.stops.slice(0, n).map(s => s.e.s), +t.dataset.alts]; replan(); return true; }
@@ -2097,6 +2173,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   function routeInput(e) {
     const id = e.target.id;
     if (id === "rtFrom" || id === "rtTo") { placeInput(id === "rtFrom" ? "from" : "to", e.target.value); return true; }
+    if (id === "rtDep") { if (e.type === "change" || e.target.value.length === 16) { const ms = new Date(e.target.value).getTime(); if (Number.isFinite(ms)) setDepart(ms); } return true; }
     const sl = SLIDERS[id]; if (!sl) return false;
     RT.car[sl[0]] = +e.target.value; $(id + "O").textContent = sl[1]();
     if (["bat", "cons", "kw"].includes(sl[0])) { RT.car.preset = ""; document.querySelectorAll("#rtCars .chip").forEach(c => c.classList.remove("on")); }
@@ -2166,11 +2243,13 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   readColors(); updateMask(); syncTop(); updateLayerBtn();
   $("loading").remove();
   addEventListener("resize", resize); resize();
+  loadCar();
   renderPane();
   const onTheme = () => { readColors(); renderPane(); if (state.station >= 0) renderDetail(); if (state.drawer) renderAnalysis(); drawMap(); };
   matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", onTheme);
   new MutationObserver(onTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-  window.__afir = { D, state, RT, planRoute, corridor, fetchRoutes, setPlace, view, mask, labStats, drawNow, forecast, buildHexes, applyFilters, priceInfo, shortPrice, openStation, stPoints, get osmOK() { return osmOK; } };
+  window.__afir = { setDepart, shareUrl, routeFromHash, D, state, RT, planRoute, corridor, fetchRoutes, setPlace, view, mask, labStats, drawNow, forecast, buildHexes, applyFilters, priceInfo, shortPrice, openStation, stPoints, get osmOK() { return osmOK; } };
+  routeFromHash();                                   // geteilter Routen-Link?
 })();
 </script>
 
