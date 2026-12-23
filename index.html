@@ -1948,10 +1948,16 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   const DEPART_MAX_H = 60;                                   // Wettervorhersage reicht rund 3 Tage
   const pad2 = n => String(n).padStart(2, "0");
   const localInput = ms => { const d = new Date(ms); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+  // Nächster Morgen 8 Uhr, der noch mindestens 3 Stunden entfernt ist – nachts also "heute 8 Uhr"
+  function nextMorning(now = Date.now()) {
+    const d = new Date(now); d.setHours(8, 0, 0, 0);
+    if (d.getTime() < now + 3 * 3600000) d.setDate(d.getDate() + 1);
+    return { ms: d.getTime(), today: new Date(now).toDateString() === d.toDateString() };
+  }
   function departHtml() {
-    const later = RT.depart && RT.depart > Date.now(), now = Date.now(), tom = new Date(now + 86400000); tom.setHours(8, 0, 0, 0);
+    const later = RT.depart && RT.depart > Date.now(), now = Date.now(), m = nextMorning();
     const chip = (v, l, on) => `<button type="button" class="chip${on ? " on" : ""}" data-dep="${v}">${l}</button>`;
-    return `<div class="field"><span class="lab">Abfahrt</span><div class="chips">${chip("now", "jetzt", !later)}${chip(60, "in 1 Std.", false)}${chip(180, "in 3 Std.", false)}${chip("tom", "morgen 8 Uhr", false)}</div>
+    return `<div class="field"><span class="lab">Abfahrt</span><div class="chips">${chip("now", "jetzt", !later)}${chip(60, "in 1 Std.", false)}${chip(180, "in 3 Std.", false)}${chip("tom", `${m.today ? "heute" : "morgen"} 8 Uhr`, false)}</div>
       <input id="rtDep" type="datetime-local" aria-label="Abfahrt: Datum und Uhrzeit" min="${localInput(now)}" max="${localInput(now + DEPART_MAX_H * 3600000)}" value="${localInput(departMs())}"${later ? "" : ' class="dim"'}></div>`;
   }
   function setDepart(ms) {
@@ -2150,8 +2156,8 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     if (t.dataset.car) { const x = CARS.find(c => c.id === t.dataset.car); Object.assign(RT.car, { preset: x.id, bat: x.bat, cons: x.cons, kw: x.kw }); RT.fixed = RT.routes.map(() => []); renderPane(); replan(); return true; }
     if (t.dataset.plug) { RT.car.plug = t.dataset.plug; RT.fixed = RT.routes.map(() => []); renderPane(); replan(); return true; }
     if (t.dataset.minkw != null) { RT.car.minKw = +t.dataset.minkw; RT.fixed = RT.routes.map(() => []); renderPane(); replan(); return true; }
-    if (t.dataset.dep) { const v = t.dataset.dep, tom = new Date(Date.now() + 86400000); tom.setHours(8, 0, 0, 0);
-      setDepart(v === "now" ? null : v === "tom" ? tom.getTime() : Date.now() + +v * 60000); return true; }
+    if (t.dataset.dep) { const v = t.dataset.dep;
+      setDepart(v === "now" ? null : v === "tom" ? nextMorning().ms : Date.now() + +v * 60000); return true; }
     if (t.id === "rtShare") { copyShare(t); return true; }
     if (t.dataset.cond) { if (t.dataset.cond === "weather") RT.useWeather = !RT.useWeather; else RT.useTraffic = !RT.useTraffic; replan(); return true; }
     if (t.dataset.rt) { RT.sel = +t.dataset.rt; renderRouteResult(); drawMap(); return true; }
@@ -2248,7 +2254,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   const onTheme = () => { readColors(); renderPane(); if (state.station >= 0) renderDetail(); if (state.drawer) renderAnalysis(); drawMap(); };
   matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", onTheme);
   new MutationObserver(onTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-  window.__afir = { setDepart, shareUrl, routeFromHash, D, state, RT, planRoute, corridor, fetchRoutes, setPlace, view, mask, labStats, drawNow, forecast, buildHexes, applyFilters, priceInfo, shortPrice, openStation, stPoints, get osmOK() { return osmOK; } };
+  window.__afir = { nextMorning, setDepart, shareUrl, routeFromHash, D, state, RT, planRoute, corridor, fetchRoutes, setPlace, view, mask, labStats, drawNow, forecast, buildHexes, applyFilters, priceInfo, shortPrice, openStation, stPoints, get osmOK() { return osmOK; } };
   routeFromHash();                                   // geteilter Routen-Link?
 })();
 </script>
