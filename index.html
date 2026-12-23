@@ -235,6 +235,7 @@ details.more > summary { cursor: pointer; font-weight: 600; font-size: 13px; col
 details.more[open] > summary { margin-bottom: 12px; }
 details.more > div { display: grid; gap: 14px; }
 .rcards { display: grid; gap: 6px; }
+.rt-select { width: 100%; font: inherit; font-size: 14px; color: var(--ink); background: var(--raised); border: 1px solid var(--line, transparent); border-radius: 10px; padding: 7px 10px; }
 .navrow { display: flex; flex-wrap: wrap; gap: 8px; }
 .navrow .btn { text-decoration: none; }
 #rtDep { margin-top: 8px; width: 100%; font: inherit; font-size: 14px; color: var(--ink); background: var(--raised); border: 1px solid var(--line, transparent); border-radius: 10px; padding: 7px 10px; }
@@ -1203,7 +1204,16 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     else if (t.dataset.s) { state.gaps.size = +t.dataset.s; hexCache = null; renderPane(); drawMap(); }
     else if (t.dataset.k) { state.brandSort = t.dataset.k; renderPane(); }
   });
-  $("pane").addEventListener("change", e => { if (state.tab === "route" && e.target.id === "rtDep") routeInput(e); });
+  $("pane").addEventListener("change", e => {
+    if (state.tab !== "route") return;
+    if (e.target.id === "rtDep") routeInput(e);
+    if (e.target.id === "rtModel") {
+      const m = MODELS.find(x => x.id === e.target.value);
+      if (m) Object.assign(RT.car, { model: m.id, preset: "", s: m.s, bat: m.bat, cons: m.cons, kw: m.kw, plug: m.plug || "ccs" });
+      else RT.car.model = "";
+      RT.fixed = RT.routes.map(() => []); renderPane(); replan();
+    }
+  });
   $("pane").addEventListener("input", e => {
     if (state.tab === "route" && routeInput(e)) return;
     if (e.target.id === "fcHour") { state.fc.h = +e.target.value; renderPaneKeepFocus("fcHour"); drawMap(); }
@@ -1559,14 +1569,53 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     { id: "suv", name: "SUV", bat: 95, cons: 23, kw: 200 },
     { id: "fast", name: "800 Volt", bat: 84, cons: 20, kw: 260 },
   ];
+  // Beliebte Modelle: nutzbarer Akku (kWh), Verbrauch auf der Autobahn bei ~120 km/h (kWh/100 km), Spitzenladeleistung (kW)
+  // und Ladezeit 10 → 80 % an einer ausreichend starken Säule laut Hersteller (Minuten). Gerundete, typische Werte
+  // aktueller Modelljahre – sie sind Startwerte und lassen sich mit den Reglern anpassen.
+  const MODELS = [
+    { id: "tm3", name: "Tesla Model 3 Long Range", bat: 75, cons: 16, kw: 250, t: 27 },
+    { id: "tmy", name: "Tesla Model Y Long Range", bat: 75, cons: 18, kw: 250, t: 27 },
+    { id: "id3", name: "VW ID.3 Pro S (77 kWh)", bat: 77, cons: 18, kw: 175, t: 30 },
+    { id: "id4", name: "VW ID.4 Pro (77 kWh)", bat: 77, cons: 21, kw: 175, t: 28 },
+    { id: "enyaq", name: "Škoda Enyaq 85", bat: 77, cons: 20.5, kw: 135, t: 28 },
+    { id: "ioniq5", name: "Hyundai Ioniq 5 (84 kWh)", bat: 84, cons: 20.5, kw: 240, t: 18 },
+    { id: "ioniq6", name: "Hyundai Ioniq 6 (77 kWh)", bat: 77, cons: 17, kw: 235, t: 18 },
+    { id: "ev6", name: "Kia EV6 (84 kWh)", bat: 84, cons: 20, kw: 240, t: 18 },
+    { id: "eniro", name: "Kia Niro EV (65 kWh)", bat: 65, cons: 18, kw: 80, t: 43 },
+    { id: "i4", name: "BMW i4 eDrive40", bat: 81, cons: 19, kw: 205, t: 31 },
+    { id: "polestar2", name: "Polestar 2 Long Range", bat: 79, cons: 19, kw: 205, t: 28 },
+    { id: "taycan", name: "Porsche Taycan (ab 2024)", bat: 97, cons: 22, kw: 320, t: 18 },
+    { id: "fiat500e", name: "Fiat 500e (42 kWh)", bat: 37, cons: 16.5, kw: 85, t: 35 },
+    { id: "zoe", name: "Renault Zoe R135 (52 kWh)", bat: 52, cons: 19, kw: 50, t: null },
+    { id: "leaf", name: "Nissan Leaf e+ (CHAdeMO)", bat: 59, cons: 19, kw: 50, t: null, plug: "chademo" },
+  ];
+  // Typische Ladekurve als Anteil der Spitzenleistung je Akkustand (%). Mit Faktor s gestreckt/gestaucht und bei der
+  // Spitzenleistung gekappt; s wird je Modell so gewählt, dass 10 → 80 % die Herstellerzeit ergibt.
+  const CURVE = [[0, 0.6], [10, 0.85], [25, 0.9], [50, 0.7], [70, 0.5], [80, 0.38], [90, 0.2], [100, 0.08]];
+  function curveAt(soc) {                      // soc 0…1
+    const x = soc * 100; let k = 1; while (k < CURVE.length - 1 && CURVE[k][0] < x) k++;
+    const [x0, y0] = CURVE[k - 1], [x1, y1] = CURVE[k]; return y0 + (y1 - y0) * Math.max(0, Math.min(1, (x - x0) / (x1 - x0)));
+  }
+  // reine Ladezeit (ohne Anstecken) in Minuten von a nach b (0…1) mit Akku B, Auto-Spitze kw, Kurvenfaktor sc, Säule stationKw
+  function chargeCore(a, b, B, kw, sc, stationKw) {
+    let h = 0; const step = 0.005;
+    for (let x = a; x < b - 1e-9; x += step) { const d = Math.min(step, b - x), pw = Math.min(stationKw, kw, kw * sc * curveAt(x + d / 2)); h += d * B / Math.max(1, pw); }
+    return h * 60;
+  }
+  function solveCurve(m) {                     // Faktor s, damit 10 → 80 % so lange dauert wie angegeben
+    if (!m.t) return 1;
+    let lo = 0.3, hi = 3;
+    for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (chargeCore(0.1, 0.8, m.bat, m.kw, mid, 1e9) > m.t) lo = mid; else hi = mid; }
+    return +((lo + hi) / 2).toFixed(3);
+  }
+  for (const m of MODELS) m.s = solveCurve(m);
   const DETOUR = 1.3;          // Straßenweg ≈ Luftlinie × 1,3 (je Richtung)
   const DETOUR_KMH = 40;       // Tempo abseits der Route
-  const CHARGE_AVG = 0.75;     // Ø Anteil der Spitzenleistung zwischen Ankunfts- und Zielakkustand
   const PLUG_MIN = 4;          // Minuten zum Anstecken/Freischalten
   const RT = {
     from: null, to: null, routes: [], sel: 0, fixed: [], plans: [], loading: false, error: "", reqId: 0,
     depart: null, useWeather: true, useTraffic: true, wxState: "", trafficState: "", trafficAt: 0, trafficRoads: 0,
-    car: { preset: "mid", bat: 77, cons: 19, kw: 175, soc: 80, reserve: 10, target: 80, detour: 3, plug: "ccs", minKw: 0 },
+    car: { preset: "mid", model: "", s: 1, bat: 77, cons: 19, kw: 175, soc: 80, reserve: 10, target: 80, detour: 3, plug: "ccs", minKw: 0 },
   };
   const autoMinKw = () => Math.max(50, Math.min(150, Math.round(RT.car.kw * 0.5 / 50) * 50));
   const CHADEMO_KW = 50;      // CHAdeMO lädt in Deutschland praktisch mit höchstens 50 kW
@@ -1734,7 +1783,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
       const need = use(e.at, L) + res + back;                                   // reicht bis zum Ziel?
       // bis "Laden bis" – reicht etwas mehr (höchstens +15 Prozentpunkte) bis ins Ziel, lieber länger laden als noch einmal halten
       const to = Math.max(pick.arr, need <= tgt ? Math.min(tgt, need + 0.03) : need <= Math.min(1, tgt + 0.15) ? Math.min(1, need + 0.02) : tgt);
-      const kwh = (to - pick.arr) * B, eff = Math.min(e.kw, car.kw), mins = kwh > 0.1 ? chargeMinutes(pick.arr, to, B, eff) : 0;
+      const kwh = (to - pick.arr) * B, eff = Math.min(e.kw, car.kw), mins = kwh > 0.1 ? chargeMinutes(pick.arr, to, B, e.kw) : 0;
       t += travel(r, pos, e.at, t, jam) + 2 * offMin(e) + mins;
       // Alternativen: die zwei nächstbesten + die beste an einem anderen Ort (mehr als 5 km entfernt)
       const others = opts.filter(o => o.e !== e), alts = others.slice(0, 2), away = others.find(o => !alts.includes(o) && Math.abs(o.e.at - e.at) > 5);
@@ -1748,11 +1797,9 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     return { stops, gap, total: t, chargeMin, drive: t - chargeMin, traffic: jam.v, jams: jam.by, t0, arrive, eta: t0 + t * 60000, kwh: stops.reduce((a, s) => a + s.kwh, 0),
              cost, costAll: stops.every(s => s.price?.cost != null), wxExtra: wxOn(r) ? effAt(r, L) / Math.max(1, L) - 1 : null };
   }
-  // Ladezeit: bis 80 % mit Ø 75 % der Leistung, darüber deutlich langsamer (Ø 35 %)
-  function chargeMinutes(a, b, B, eff) {
-    const lo = Math.max(0, Math.min(b, 0.8) - Math.min(a, 0.8)) * B, hi = Math.max(0, Math.max(b, 0.8) - Math.max(a, 0.8)) * B;
-    return (lo / (eff * CHARGE_AVG) + hi / (eff * 0.35)) * 60 + PLUG_MIN;
-  }
+  // Ladezeit entlang der Ladekurve des Autos, begrenzt durch die Säule, plus Anstecken/Freischalten
+  const chargeMinutes = (a, b, B, stationKw) => chargeCore(a, b, B, RT.car.kw, RT.car.s || 1, stationKw) + PLUG_MIN;
+  const tenToEighty = () => chargeCore(0.1, 0.8, RT.car.bat, RT.car.kw, RT.car.s || 1, 1e9);   // wie Herstellerangaben: ohne Anstecken
   function stopPrice(e, kwh) {
     const best = e.pts.reduce((a, i) => P.kw[i] > P.kw[a] ? i : a, e.pts[0]), info = priceInfo(e.s, priceClass(best));
     const v = info.live ?? (info.ad && !info.ad.dynamic ? (Array.isArray(info.ad.v) ? info.ad.v[0] : info.ad.v) : null);
@@ -1979,7 +2026,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   }
   function shareUrl() {
     const c = RT.car, q = new URLSearchParams({ von: `${RT.from.name}|${RT.from.lat.toFixed(4)}|${RT.from.lon.toFixed(4)}`, nach: `${RT.to.name}|${RT.to.lat.toFixed(4)}|${RT.to.lon.toFixed(4)}`,
-      auto: [c.bat, c.cons, c.kw, c.soc, c.reserve, c.target, c.detour, c.plug, c.minKw, c.preset].join("|") });
+      auto: [c.bat, c.cons, c.kw, c.soc, c.reserve, c.target, c.detour, c.plug, c.minKw, c.preset, c.model, c.s].join("|") });
     if (RT.depart && RT.depart > Date.now()) q.set("ab", String(Math.round(RT.depart / 60000)));
     return `${location.origin}${location.pathname}#route&${q}`;
   }
@@ -1989,12 +2036,14 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     catch (_) { window.prompt("Link zum Kopieren:", url); }
     setTimeout(() => { if (btn.isConnected) btn.textContent = "Link kopieren"; }, 2500);
   }
-  const CAR_KEYS = { bat: [30, 120], cons: [12, 32], kw: [40, 350], soc: [10, 100], reserve: [5, 30], target: [50, 100], detour: [1, 10], minKw: [0, 150] };
+  const CAR_KEYS = { s: [0.3, 3], bat: [30, 120], cons: [12, 32], kw: [40, 350], soc: [10, 100], reserve: [5, 30], target: [50, 100], detour: [1, 10], minKw: [0, 150] };
   function applyCar(o) {
     if (!o || typeof o !== "object") return;
     for (const [k, [lo, hi]] of Object.entries(CAR_KEYS)) { const v = +o[k]; if (Number.isFinite(v) && v >= lo && v <= hi) RT.car[k] = v; }
     if (o.plug === "ccs" || o.plug === "chademo") RT.car.plug = o.plug;
     RT.car.preset = CARS.some(x => x.id === o.preset) ? o.preset : "";
+    RT.car.model = MODELS.some(x => x.id === o.model) ? o.model : "";
+    if (!(+o.s > 0)) RT.car.s = RT.car.model ? MODELS.find(x => x.id === RT.car.model).s : 1;
   }
   function saveCar() { try { localStorage.setItem("afir.car", JSON.stringify(RT.car)); } catch (_) { /* privat/voll: egal */ } }
   function loadCar() { try { applyCar(JSON.parse(localStorage.getItem("afir.car") || "null")); } catch (_) { /* kaputt: Standard */ } }
@@ -2004,7 +2053,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     const q = new URLSearchParams(location.hash.slice(7)), place = v => { const [name, a, b] = (v || "").split("|"); const la = +a, lo = +b;
       return name && Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180 ? { name: name.slice(0, 80), lat: la, lon: lo } : null; };
     const from = place(q.get("von")), to = place(q.get("nach")); if (!from || !to) return false;
-    const a = (q.get("auto") || "").split("|"), k = ["bat", "cons", "kw", "soc", "reserve", "target", "detour", "plug", "minKw", "preset"];
+    const a = (q.get("auto") || "").split("|"), k = ["bat", "cons", "kw", "soc", "reserve", "target", "detour", "plug", "minKw", "preset", "model", "s"];
     if (a.length >= 8) applyCar(Object.fromEntries(k.map((x, i) => [x, a[i]])));
     const ab = +q.get("ab"); if (ab) RT.depart = ab * 60000 > Date.now() ? ab * 60000 : null;
     history.replaceState(null, "", location.pathname + location.search);   // Orte nicht in der Adresszeile stehen lassen
@@ -2027,9 +2076,13 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
       </div>
       ${departHtml()}
       <div class="field"><span class="lab">Fahrzeug</span><div class="chips" id="rtCars">${CARS.map(x => `<button type="button" class="chip${c.preset === x.id ? " on" : ""}" data-car="${x.id}">${x.name}</button>`).join("")}</div></div>
+      <div class="field"><label for="rtModel" class="lab">Modell</label><select id="rtModel" class="rt-select">
+        <option value="">${c.model ? "eigene Werte" : "Klasse oder eigene Werte"}</option>${MODELS.map(m => `<option value="${m.id}"${c.model === m.id ? " selected" : ""}>${esc(m.name)}</option>`).join("")}</select>
+        ${modelHint()}</div>
       ${slider("rtBat", "Akku", batText(), 30, 120, 1, c.bat)}
       ${slider("rtSoc", "Akkustand bei Abfahrt", `${c.soc} %`, 10, 100, 5, c.soc)}
-      ${slider("rtKw", "Max. Ladeleistung des Autos", `${c.kw} kW`, 40, 350, 5, c.kw)}
+      ${slider("rtKw", "Max. Ladeleistung des Autos", kwText(), 40, 350, 5, c.kw)}
+      <p class="hint" id="rtCurve" style="margin-top:-6px">${curveText()}</p>
       <details class="more" id="rtMore"${RT.moreOpen ? " open" : ""}><summary>Weitere Einstellungen</summary><div>
         ${slider("rtCons", "Verbrauch auf der Autobahn", consText(), 12, 32, 0.5, c.cons)}
         <div class="field"><span class="lab">Stecker</span><div class="chips">${[["ccs", "CCS"], ["chademo", "CHAdeMO"]].map(([v, l]) => `<button type="button" class="chip${c.plug === v ? " on" : ""}" data-plug="${v}">${l}</button>`).join("")}</div></div>
@@ -2041,6 +2094,12 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
       </div></details>
       <div id="rtResult" style="display:grid;gap:12px"></div>
       <p class="hint">Passend heißt: Gleichstrom (DC), Stecker ${c.plug === "chademo" ? `CHAdeMO (höchstens ${CHADEMO_KW} kW)` : `CCS, Ladesäule ab ${mk} kW`}. Start und Ziel werden zur Suche an Photon (komoot) und zur Routenberechnung an einen OSRM-Server (OpenStreetMap) übertragen.</p>`;
+  }
+  const kwText = () => `${RT.car.kw} kW`;
+  const curveText = () => `Laden 10 → 80 % dauert damit ≈ ${nf0.format(tenToEighty())} min (an einer ausreichend starken Säule).`;
+  function modelHint() {
+    const m = MODELS.find(x => x.id === RT.car.model); if (!m) return "";
+    return `<p class="hint" id="rtModelHint">${m.t ? `Herstellerangabe 10 → 80 %: ${m.t} min an einer starken Säule. ` : "Lädt mit höchstens 50 kW. "}Typische, gerundete Werte – Akku, Verbrauch und Leistung lassen sich unten anpassen.</p>`;
   }
   const batText = () => `${RT.car.bat} kWh · Reichweite ≈ ${nf0.format(rangeKm())} km`;
   const consText = () => `${nf1.format(RT.car.cons)} kWh/100 km`;
@@ -2142,7 +2201,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
         ${p.gap ? "" : `<li><span class="dot b">B</span><div><div class="h"><b>${esc(RT.to.name)}</b><span class="time">${timeText(p.eta)}</span></div><span class="s">Ankunft mit ${nf0.format(p.arrive * 100)} % Akku</span></div></li>`}
       </ol></div>
       ${p.gap ? "" : navLinks(p)}
-      <p class="hint">Fahrzeit laut OpenStreetMap-Routing; Verkehr: aktuelle Meldungen der Autobahn GmbH (nur Autobahnen, gemeldete Verzögerungen zählen voll in der ersten Stunde und laufen bis 3 h aus). Wetter: Open-Meteo-Vorhersage zur erwarteten Uhrzeit; Kälte, Nässe, Schnee und Gegenwind erhöhen den Verbrauch (Schätzung). Ladezeit geschätzt: bis 80 % mit Ø ${nf0.format(CHARGE_AVG * 100)} % der nutzbaren Ladeleistung, darüber langsamer. Chance auf freien Platz: kurzfristig Live-Status, später Prognose aus der gemessenen Auslastung. Umweg geschätzt (Luftlinie × ${nf1.format(DETOUR)}). Reihenfolge der Vorschläge: möglichst weit kommen, freier Platz, Ladeleistung, dann Umweg und Preis.</p>`;
+      <p class="hint">Fahrzeit laut OpenStreetMap-Routing; Verkehr: aktuelle Meldungen der Autobahn GmbH (nur Autobahnen, gemeldete Verzögerungen zählen voll in der ersten Stunde und laufen bis 3 h aus). Wetter: Open-Meteo-Vorhersage zur erwarteten Uhrzeit; Kälte, Nässe, Schnee und Gegenwind erhöhen den Verbrauch (Schätzung). Ladezeit geschätzt über eine typische Ladekurve (ab etwa 50 % deutlich langsamer), bei Modellen auf die Herstellerangabe für 10 → 80 % abgestimmt; die Säule begrenzt zusätzlich. Chance auf freien Platz: kurzfristig Live-Status, später Prognose aus der gemessenen Auslastung. Umweg geschätzt (Luftlinie × ${nf1.format(DETOUR)}). Reihenfolge der Vorschläge: möglichst weit kommen, freier Platz, Ladeleistung, dann Umweg und Preis.</p>`;
   }
   function staleNote() {
     if (!isStale() || /simul/i.test(D.meta.source)) return "";
@@ -2153,7 +2212,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   let replanRaf = 0;
   function replan() { saveCar(); cancelAnimationFrame(replanRaf); replanRaf = requestAnimationFrame(() => { if (RT.routes.length) planAll(); renderRouteResult(); drawMap(); }); }
   function routeClick(t) {
-    if (t.dataset.car) { const x = CARS.find(c => c.id === t.dataset.car); Object.assign(RT.car, { preset: x.id, bat: x.bat, cons: x.cons, kw: x.kw }); RT.fixed = RT.routes.map(() => []); renderPane(); replan(); return true; }
+    if (t.dataset.car) { const x = CARS.find(c => c.id === t.dataset.car); Object.assign(RT.car, { preset: x.id, model: "", s: 1, bat: x.bat, cons: x.cons, kw: x.kw }); RT.fixed = RT.routes.map(() => []); renderPane(); replan(); return true; }
     if (t.dataset.plug) { RT.car.plug = t.dataset.plug; RT.fixed = RT.routes.map(() => []); renderPane(); replan(); return true; }
     if (t.dataset.minkw != null) { RT.car.minKw = +t.dataset.minkw; RT.fixed = RT.routes.map(() => []); renderPane(); replan(); return true; }
     if (t.dataset.dep) { const v = t.dataset.dep;
@@ -2174,7 +2233,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     }
     return false;
   }
-  const SLIDERS = { rtBat: ["bat", batText], rtSoc: ["soc", () => `${RT.car.soc} %`], rtKw: ["kw", () => `${RT.car.kw} kW`], rtCons: ["cons", consText],
+  const SLIDERS = { rtBat: ["bat", batText], rtSoc: ["soc", () => `${RT.car.soc} %`], rtKw: ["kw", kwText], rtCons: ["cons", consText],
                     rtDet: ["detour", () => `${RT.car.detour} km`], rtRes: ["reserve", () => `${RT.car.reserve} %`], rtTgt: ["target", () => `${RT.car.target} %`] };
   function routeInput(e) {
     const id = e.target.id;
@@ -2182,7 +2241,9 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     if (id === "rtDep") { if (e.type === "change" || e.target.value.length === 16) { const ms = new Date(e.target.value).getTime(); if (Number.isFinite(ms)) setDepart(ms); } return true; }
     const sl = SLIDERS[id]; if (!sl) return false;
     RT.car[sl[0]] = +e.target.value; $(id + "O").textContent = sl[1]();
-    if (["bat", "cons", "kw"].includes(sl[0])) { RT.car.preset = ""; document.querySelectorAll("#rtCars .chip").forEach(c => c.classList.remove("on")); }
+    if (["bat", "cons", "kw"].includes(sl[0])) { RT.car.preset = ""; document.querySelectorAll("#rtCars .chip").forEach(c => c.classList.remove("on"));
+      if (RT.car.model) { RT.car.model = ""; const sel = $("rtModel"); if (sel) { sel.value = ""; sel.options[0].textContent = "eigene Werte"; } $("rtModelHint")?.remove(); } }
+    if ((sl[0] === "bat" || sl[0] === "kw") && $("rtCurve")) $("rtCurve").textContent = curveText();
     if (sl[0] === "kw" && !RT.car.minKw) { const b = document.querySelector('[data-minkw="0"]'); if (b) b.textContent = `automatisch (${autoMinKw()} kW)`; }
     if (sl[0] === "cons") $("rtBatO").textContent = batText();
     replan(); return true;
