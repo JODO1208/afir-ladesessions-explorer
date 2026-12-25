@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nYzQv0w4yDhqbO5OnAFG4zRJRXVlB7q0kxU2RTNq37Y='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://routing.openstreetmap.de https://router.project-osrm.org https://photon.komoot.io https://api.open-meteo.com https://verkehr.autobahn.de https://valhalla1.openstreetmap.de; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xvU9Fk+C5bDxrVegGgKlWw6+Qw/+RVbEZWBS4HPHQQE='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://routing.openstreetmap.de https://router.project-osrm.org https://photon.komoot.io https://api.open-meteo.com https://verkehr.autobahn.de https://valhalla1.openstreetmap.de; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="description" content="Freie Ladesäulen in Deutschland auf einen Blick: Live-Status, Routenplaner mit Ladestopps, Wetter und Verkehr, Prognosen und Preise.">
@@ -475,7 +475,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   applyTheme(mem.get("theme", "auto"));
   $("themeBtn").onclick = () => { const i = THEMES.findIndex(q => q[0] === $("themeBtn").dataset.t), n = THEMES[(i + 1) % THEMES.length][0]; mem.set("theme", n); applyTheme(n); };
   // Daten: eingebettet (lokale Datei, Artifact) oder als eigene Datei data.b64 neben der Seite
-  // (öffentliche Seite: wird stündlich vom Mac aktualisiert, ohne die Seite selbst neu zu bauen)
+  // (öffentliche Seite: wird alle 20 Minuten vom Mac aktualisiert, ohne die Seite selbst neu zu bauen)
   let B64 = AFIR_B64, dataSaved = 0;                        // dataSaved: Zeitpunkt der gespeicherten Fassung, 0 = frisch geladen
   const SPLIT = B64.startsWith("__"), CACHE_OK = SPLIT && "caches" in window && isSecureContext;
   const DATA_URL = "data.b64", MAX_AGE_H = 3;
