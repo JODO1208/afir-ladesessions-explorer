@@ -268,6 +268,10 @@ details.more > div { display: grid; gap: 14px; }
 .cond { display: grid; gap: 12px; }
 .cond > div { display: grid; gap: 6px; }
 .cond .lab { font-size: 12px; font-weight: 600; color: var(--muted); }
+.hills { width: 100%; height: 44px; display: block; }
+.hills polygon { fill: var(--accent); opacity: .18; }
+.hills polyline { fill: none; stroke: var(--accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.hills line { stroke: var(--ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .wxstrip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
 .wxc { display: grid; gap: 1px; flex: 0 0 auto; background: var(--raised); border-radius: 10px; padding: 5px 8px; font-size: 12px; }
 .wxc b { font-size: 13px; }
@@ -1569,28 +1573,28 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     { id: "suv", name: "SUV", bat: 95, cons: 23, kw: 200 },
     { id: "fast", name: "800 Volt", bat: 84, cons: 20, kw: 260 },
   ];
-  // Beliebte Modelle: nutzbarer Akku (kWh), Verbrauch auf der Autobahn bei ~120 km/h (kWh/100 km), Spitzenladeleistung (kW)
-  // und Ladezeit 10 → 80 % an einer ausreichend starken Säule laut Hersteller (Minuten). Gerundete, typische Werte
-  // aktueller Modelljahre – sie sind Startwerte und lassen sich mit den Reglern anpassen.
+  // Beliebte Modelle, Werte von EV Database (ev-database.org/car/<ev>, abgerufen am 25.12.2026; dort teils geschätzt):
+  // nutzbarer Akku (kWh, gerundet), Verbrauch bei konstant 110 km/h und 23 °C (kWh/100 km), Spitzenladeleistung (kW),
+  // Ladezeit 10 → 80 % an einer ausreichend starken Säule (Minuten). Startwerte, mit den Reglern anpassbar.
   const MODELS = [
-    { id: "tm3", name: "Tesla Model 3 Long Range", bat: 75, cons: 16, kw: 250, t: 27 },
-    { id: "tmy", name: "Tesla Model Y Long Range", bat: 75, cons: 18, kw: 250, t: 27 },
-    { id: "id3", name: "VW ID.3 Pro S (77 kWh)", bat: 77, cons: 18, kw: 175, t: 30 },
-    { id: "id4", name: "VW ID.4 Pro (77 kWh)", bat: 77, cons: 21, kw: 175, t: 28 },
-    { id: "enyaq", name: "Škoda Enyaq 85", bat: 77, cons: 20.5, kw: 135, t: 28 },
-    { id: "ioniq5", name: "Hyundai Ioniq 5 (84 kWh)", bat: 84, cons: 20.5, kw: 240, t: 18 },
-    { id: "ioniq6", name: "Hyundai Ioniq 6 (77 kWh)", bat: 77, cons: 17, kw: 235, t: 18 },
-    { id: "ev6", name: "Kia EV6 (84 kWh)", bat: 84, cons: 20, kw: 240, t: 18 },
-    { id: "eniro", name: "Kia Niro EV (65 kWh)", bat: 65, cons: 18, kw: 80, t: 43 },
-    { id: "i4", name: "BMW i4 eDrive40", bat: 81, cons: 19, kw: 205, t: 31 },
-    { id: "polestar2", name: "Polestar 2 Long Range", bat: 79, cons: 19, kw: 205, t: 28 },
-    { id: "taycan", name: "Porsche Taycan (ab 2024)", bat: 97, cons: 22, kw: 320, t: 18 },
-    { id: "fiat500e", name: "Fiat 500e (42 kWh)", bat: 37, cons: 16.5, kw: 85, t: 35 },
-    { id: "zoe", name: "Renault Zoe R135 (52 kWh)", bat: 52, cons: 19, kw: 50, t: null },
-    { id: "leaf", name: "Nissan Leaf e+ (CHAdeMO)", bat: 59, cons: 19, kw: 50, t: null, plug: "chademo" },
+    { id: "tm3", ev: 3331, name: "Tesla Model 3 Long Range AWD (2025)", bat: 79, cons: 14.8, kw: 250, t: 28 },
+    { id: "tmy", ev: 3104, name: "Tesla Model Y Long Range AWD (2025)", bat: 75, cons: 17.6, kw: 250, t: 27 },
+    { id: "id3", ev: 2210, name: "VW ID.3 Pro S (2024–25)", bat: 77, cons: 17.9, kw: 175, t: 28 },
+    { id: "id4", ev: 2028, name: "VW ID.4 Pro (2023–25)", bat: 77, cons: 18.8, kw: 175, t: 28 },
+    { id: "enyaq", ev: 3570, name: "Škoda Enyaq 85", bat: 77, cons: 18.1, kw: 165, t: 30 },
+    { id: "ioniq5", ev: 2236, name: "Hyundai Ioniq 5 (84 kWh, Heck)", bat: 80, cons: 19.3, kw: 263, t: 18 },
+    { id: "ioniq6", ev: 1718, name: "Hyundai Ioniq 6 (77 kWh, Heck)", bat: 74, cons: 15.7, kw: 233, t: 17 },
+    { id: "ev6", ev: 3028, name: "Kia EV6 (84 kWh, Heck)", bat: 80, cons: 19.3, kw: 263, t: 17 },
+    { id: "eniro", ev: 1666, name: "Kia Niro EV", bat: 65, cons: 18.3, kw: 94, t: 41 },
+    { id: "i4", ev: 3205, name: "BMW i4 eDrive40", bat: 81, cons: 16.4, kw: 205, t: 28 },
+    { id: "polestar2", ev: 3151, name: "Polestar 2 Long Range Single Motor", bat: 79, cons: 17.8, kw: 207, t: 32 },
+    { id: "taycan", ev: 2099, name: "Porsche Taycan (großer Akku, ab 2024)", bat: 97, cons: 17.6, kw: 322, t: 16 },
+    { id: "fiat500e", ev: 1285, name: "Fiat 500e (42 kWh)", bat: 37, cons: 17.3, kw: 85, t: 25 },
+    { id: "zoe", ev: 1205, name: "Renault Zoe R135 (52 kWh)", bat: 52, cons: 18.6, kw: 46, t: 56 },
+    { id: "leaf", ev: 1657, name: "Nissan Leaf e+ (CHAdeMO)", bat: 59, cons: 19, kw: 46, t: 59, plug: "chademo" },
   ];
   // Typische Ladekurve als Anteil der Spitzenleistung je Akkustand (%). Mit Faktor s gestreckt/gestaucht und bei der
-  // Spitzenleistung gekappt; s wird je Modell so gewählt, dass 10 → 80 % die Herstellerzeit ergibt.
+  // Spitzenleistung gekappt; s wird je Modell so gewählt, dass 10 → 80 % die Zeit aus der Tabelle ergibt.
   const CURVE = [[0, 0.6], [10, 0.85], [25, 0.9], [50, 0.7], [70, 0.5], [80, 0.38], [90, 0.2], [100, 0.08]];
   function curveAt(soc) {                      // soc 0…1
     const x = soc * 100; let k = 1; while (k < CURVE.length - 1 && CURVE[k][0] < x) k++;
@@ -1614,7 +1618,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   const PLUG_MIN = 4;          // Minuten zum Anstecken/Freischalten
   const RT = {
     from: null, to: null, routes: [], sel: 0, fixed: [], plans: [], loading: false, error: "", reqId: 0,
-    depart: null, useWeather: true, useTraffic: true, wxState: "", trafficState: "", trafficAt: 0, trafficRoads: 0,
+    depart: null, useWeather: true, useTraffic: true, useHills: true, wxState: "", hillState: "", trafficState: "", trafficAt: 0, trafficRoads: 0,
     car: { preset: "mid", model: "", s: 1, bat: 77, cons: 19, kw: 175, soc: 80, reserve: 10, target: 80, detour: 3, plug: "ccs", minKw: 0 },
   };
   const autoMinKw = () => Math.max(50, Math.min(150, Math.round(RT.car.kw * 0.5 / 50) * 50));
@@ -1660,7 +1664,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     const refs = new Map();                                              // Autobahn/Bundesstraße → km auf dieser Route
     for (const l of r.legs) for (const st of l.steps || []) for (const ref of (st.ref || "").split(";").map(x => x.trim()).filter(x => /^[AB] ?\d/.test(x)))
       refs.set(ref, (refs.get(ref) || 0) + st.distance / 1000);
-    return { X: Xr, Y: Yr, km: total, min: r.duration / 60, sLat, sLon, sKm, via, refs, cSig: "", cands: [], wx: null, effKm: null, incidents: [] };
+    return { X: Xr, Y: Yr, km: total, min: r.duration / 60, sLat, sLon, sKm, via, refs, cSig: "", cands: [], wx: null, h: null, effKm: null, wxExtra: null, hillExtra: null, incidents: [] };
   }
   async function fetchRoutes() {
     const { from, to } = RT; if (!from || !to) return;
@@ -1688,7 +1692,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
       r.label = RT.routes.length > 1 && own.length ? own.join(", ") : r.via;
     }
     planAll(); fitRoute(); renderRouteResult();
-    fetchWeather(id); fetchTraffic(id);                // laufen parallel nach, danach wird neu geplant
+    fetchWeather(id); fetchTraffic(id); fetchHeights(id);                // laufen parallel nach, danach wird neu geplant
   }
 
   // ---------------------------------------------------------------- Korridor: Ladestationen entlang der Route
@@ -1726,19 +1730,45 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     return { p: v, live: live != null, fc: fc != null };
   }
 
-  // Energie entlang der Route als "effektive Kilometer" (Strecke × Wetterfaktor); ohne Wetter = echte Kilometer
-  const wxOn = r => RT.useWeather && r.effKm;
+  // Energie entlang der Route als "effektive Kilometer": so viele ebene Kilometer bei mildem Wetter kosten gleich viel Strom.
+  // Wetter wirkt als Faktor auf den Fahrwiderstand, Steigungen über die Lageenergie m·g·h. Bergab wird erst der
+  // Fahrwiderstand gedeckt (sanftes Gefälle geht fast ohne Verlust zurück), nur der Rest wird mit Verlust rekuperiert.
+  // Auf langen Gefällen kann die Kurve deshalb fallen – sie ist nicht überall steigend.
+  const ETA_DRIVE = 0.9, ETA_REGEN = 0.7;                    // Akku → Rad, Rad → Akku
+  const massKg = () => 1050 + 13.5 * RT.car.bat;             // Leergewicht grob aus der Akkugröße plus 150 kg Zuladung
+  const wxOn = r => RT.useWeather && !!r.wx?.some(p => p.h), hillsOn = r => RT.useHills && !!r.h;
+  function buildEnergy(r) {
+    const wx = wxOn(r), hills = hillsOn(r); r.effKm = r.wxExtra = r.hillExtra = null; if (!wx && !hills) return;
+    const K = r.sKm, n = K.length, E = new Float64Array(n), c = RT.car.cons / 100, mg = massKg() * 9.81 / 3.6e6; let j = 0, flat = 0;
+    for (let k = 1; k < n; k++) {
+      const d = K[k] - K[k - 1], mid = (K[k] + K[k - 1]) / 2; let f = 1;
+      if (wx) { while (j + 1 < r.wx.length && Math.abs(r.wx[j + 1].at - mid) <= Math.abs(r.wx[j].at - mid)) j++; f = r.wx[j].f ?? 1; }
+      let e = d * f; flat += e;
+      if (hills) { const wheel = c * e * ETA_DRIVE + mg * (r.h[k] - r.h[k - 1]); e = (wheel > 0 ? wheel / ETA_DRIVE : wheel * ETA_REGEN) / c; }
+      E[k] = E[k - 1] + e;
+    }
+    const L = Math.max(1, K[n - 1]); r.effKm = E;
+    if (wx) r.wxExtra = flat / L - 1;
+    if (hills) r.hillExtra = (E[n - 1] - flat) / L;
+  }
   function effAt(r, x) {
-    if (!wxOn(r)) return x;
+    if (!r.effKm) return x;
     const K = r.sKm, E = r.effKm, n = K.length; if (x <= 0) return 0; if (x >= K[n - 1]) return E[n - 1] + (x - K[n - 1]);
     let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (K[m] <= x) lo = m; else hi = m; }
     return E[lo] + (E[hi] - E[lo]) * (x - K[lo]) / Math.max(1e-9, K[hi] - K[lo]);
   }
-  function kmForEff(r, y) {
-    if (!wxOn(r)) return y;
-    const K = r.sKm, E = r.effKm, n = K.length; if (y <= 0) return 0; if (y >= E[n - 1]) return K[n - 1] + (y - E[n - 1]);
-    let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (E[m] <= y) lo = m; else hi = m; }
-    return K[lo] + (K[hi] - K[lo]) * (y - E[lo]) / Math.max(1e-9, E[hi] - E[lo]);
+  // Erster Kilometer ab "from", an dem "budget" effektive Kilometer verbraucht sind (auch wenn es dahinter wieder bergab geht)
+  function reachFrom(r, from, budget) {
+    if (!r.effKm) return from + budget;
+    const K = r.sKm, E = r.effKm, n = K.length, y = effAt(r, from) + budget; let a = from, ea = y - budget;
+    for (let k = 0; k < n; k++) { if (K[k] <= from) continue; if (E[k] > y) return a + (K[k] - a) * (y - ea) / Math.max(1e-9, E[k] - ea); a = K[k]; ea = E[k]; }
+    return a + (y - ea);
+  }
+  // Höchster Zwischenstand des Verbrauchs zwischen a und b: Der Akku muss bis über den Pass reichen, nicht nur bis ins Tal dahinter
+  function peakEff(r, a, b) {
+    const e0 = effAt(r, a); let m = effAt(r, b) - e0; if (!r.effKm) return m;
+    for (let k = 0; k < r.sKm.length; k++) if (r.sKm[k] > a && r.sKm[k] < b) m = Math.max(m, r.effKm[k] - e0);
+    return m;
   }
   function factorAt(r, x) { if (!wxOn(r)) return 1; let b = r.wx[0]; for (const p of r.wx) if (Math.abs(p.at - x) < Math.abs(b.at - x)) b = p; return b.f ?? 1; }
   // Verkehr: Verzögerung einer Meldung zählt voll, wenn man in der nächsten Stunde dort ist, und läuft bis 3 h auf null aus
@@ -1754,16 +1784,16 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   function planRoute(r, fixed) {
     const car = RT.car, B = car.bat, c = car.cons / 100, res = car.reserve / 100, tgt = Math.max(res + 0.1, car.target / 100);
     const cands = corridor(r), L = r.km, t0 = departMs(), jam = { v: 0, by: new Map() };
-    const use = (a, b) => c * (effAt(r, b) - effAt(r, a)) / B;                 // Akkuanteil für km a → b (mit Wetter)
+    const use = (a, b) => c * (effAt(r, b) - effAt(r, a)) / B;                 // Akkuanteil für km a → b (mit Wetter und Steigung)
     const offMin = e => e.off * DETOUR / DETOUR_KMH * 60, offUse = e => e.off * DETOUR * c * factorAt(r, e.at) / B;
     const stops = []; let pos = 0, soc = car.soc / 100, t = 0, gap = null;
     for (let n = 0; n < 25; n++) {
-      if (soc - use(pos, L) >= res - 1e-9) break;                               // Ziel erreichbar
-      const reach = kmForEff(r, effAt(r, pos) + Math.max(0, soc - res) * B / c);
+      if (soc - c * peakEff(r, pos, L) / B >= res - 1e-9) break;                // Ziel erreichbar, auch über den höchsten Punkt
+      const reach = reachFrom(r, pos, Math.max(0, soc - res) * B / c);
       const opts = [];
       for (const e of cands) {
         if (e.at <= pos + 1) continue; if (e.at > reach) break;
-        const arr = soc - use(pos, e.at) - offUse(e); if (arr < res - 1e-9) continue;
+        const arr = Math.min(1, soc - use(pos, e.at) - offUse(e)); if (arr < res - 1e-9) continue;
         const eta = t0 + (t + travel(r, pos, e.at, t) + offMin(e)) * 60000, av = availability(e, eta);
         const progress = (e.at - pos) / Math.max(1, reach - pos), pow = Math.min(e.kw, car.kw) / car.kw;
         if (e.ppk === undefined) e.ppk = stopPrice(e, 0).perKwh;               // Preis je kWh (Ad-hoc), falls bekannt
@@ -1775,12 +1805,12 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
       if (fixed[n] != null) {
         const e = cands.find(x => x.s === fixed[n]);
         if (e && e.at > pos) { pick = opts.find(o => o.e === e);
-          if (!pick) { const arr = soc - use(pos, e.at) - offUse(e), eta = t0 + (t + travel(r, pos, e.at, t) + offMin(e)) * 60000; pick = { e, arr, eta, av: availability(e, eta) }; forced = true; } }
+          if (!pick) { const arr = Math.min(1, soc - use(pos, e.at) - offUse(e)), eta = t0 + (t + travel(r, pos, e.at, t) + offMin(e)) * 60000; pick = { e, arr, eta, av: availability(e, eta) }; forced = true; } }
       }
       if (!pick) pick = opts[0];
       if (!pick) { gap = { from: pos, to: Math.min(L, reach) }; break; }
       const e = pick.e, back = offUse(e);
-      const need = use(e.at, L) + res + back;                                   // reicht bis zum Ziel?
+      const need = c * peakEff(r, e.at, L) / B + res + back;                                   // reicht bis zum Ziel?
       // bis "Laden bis" – reicht etwas mehr (höchstens +15 Prozentpunkte) bis ins Ziel, lieber länger laden als noch einmal halten
       const to = Math.max(pick.arr, need <= tgt ? Math.min(tgt, need + 0.03) : need <= Math.min(1, tgt + 0.15) ? Math.min(1, need + 0.02) : tgt);
       const kwh = (to - pick.arr) * B, eff = Math.min(e.kw, car.kw), mins = kwh > 0.1 ? chargeMinutes(pick.arr, to, B, e.kw) : 0;
@@ -1792,21 +1822,21 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
       soc = to - back; pos = e.at;
     }
     let arrive = null;
-    if (!gap) { t += travel(r, pos, L, t, jam); arrive = soc - use(pos, L); }
+    if (!gap) { t += travel(r, pos, L, t, jam); arrive = Math.min(1, soc - use(pos, L)); }
     const chargeMin = stops.reduce((a, s) => a + s.mins, 0), cost = stops.reduce((a, s) => s.price?.cost != null ? a + s.price.cost : a, 0);
     return { stops, gap, total: t, chargeMin, drive: t - chargeMin, traffic: jam.v, jams: jam.by, t0, arrive, eta: t0 + t * 60000, kwh: stops.reduce((a, s) => a + s.kwh, 0),
-             cost, costAll: stops.every(s => s.price?.cost != null), wxExtra: wxOn(r) ? effAt(r, L) / Math.max(1, L) - 1 : null };
+             cost, costAll: stops.every(s => s.price?.cost != null), wxExtra: r.wxExtra, hillExtra: r.hillExtra };
   }
   // Ladezeit entlang der Ladekurve des Autos, begrenzt durch die Säule, plus Anstecken/Freischalten
   const chargeMinutes = (a, b, B, stationKw) => chargeCore(a, b, B, RT.car.kw, RT.car.s || 1, stationKw) + PLUG_MIN;
-  const tenToEighty = () => chargeCore(0.1, 0.8, RT.car.bat, RT.car.kw, RT.car.s || 1, 1e9);   // wie Herstellerangaben: ohne Anstecken
+  const tenToEighty = () => chargeCore(0.1, 0.8, RT.car.bat, RT.car.kw, RT.car.s || 1, 1e9);   // reine Ladezeit, ohne Anstecken
   function stopPrice(e, kwh) {
     const best = e.pts.reduce((a, i) => P.kw[i] > P.kw[a] ? i : a, e.pts[0]), info = priceInfo(e.s, priceClass(best));
     const v = info.live ?? (info.ad && !info.ad.dynamic ? (Array.isArray(info.ad.v) ? info.ad.v[0] : info.ad.v) : null);
     const text = v != null ? `${eur(v)}/kWh${info.live != null && info.liveMin ? ` + ${eur(info.liveMin)}/Min.${info.liveFrom ? ` ab ${info.liveFrom}. Min.` : ""}` : ""}` : info.ad?.dynamic ? "Preis in der App" : "Preis unbekannt";
     return { text, perKwh: v, cost: v != null ? v * kwh : null };
   }
-  function planAll() { RT.plans = RT.routes.map((r, k) => planRoute(r, RT.fixed[k] || [])); }
+  function planAll() { RT.routes.forEach(buildEnergy); RT.plans = RT.routes.map((r, k) => planRoute(r, RT.fixed[k] || [])); }
   function fitRoute() {
     const r = RT.routes[RT.sel]; if (!r) return;
     let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
@@ -1856,6 +1886,31 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     const fWind = 0.55 * (((120 + head) / 120) ** 2 - 1);                                       // Luftwiderstand bei ~120 km/h
     const icy = T != null && T <= 1 && (pr > 0 || snowy || [56, 57, 66, 67].includes(code));
     return { ok: true, T, pr, sn, code, ws, head, eta: ms, icy, f: Math.max(0.85, Math.min(1.6, 1 + fT + fWet + fWind)) };
+  }
+  // Höhenprofil je Route (Valhalla-Server von FOSSGIS). Das Geländemodell kennt weder Brücken noch Tunnel: über ±1 km glätten.
+  const HEIGHT = "https://valhalla1.openstreetmap.de/height";
+  function smoothHeights(K, raw) {
+    if (!Array.isArray(raw) || raw.length !== K.length) return null;
+    const first = raw.find(Number.isFinite); if (first === undefined) return null;
+    const h = []; for (const v of raw) h.push(Number.isFinite(v) ? v : h.length ? h[h.length - 1] : first);
+    const out = new Float64Array(h.length); let a = 0, b = 0, sum = 0;
+    for (let k = 0; k < h.length; k++) { while (b < h.length && K[b] <= K[k] + 1) sum += h[b++]; while (K[a] < K[k] - 1) sum -= h[a++]; out[k] = sum / (b - a); }
+    return out;
+  }
+  async function fetchHeights(id) {
+    RT.hillState = "loading";
+    const hs = await Promise.all(RT.routes.map(async r => {
+      const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 15000);
+      try {
+        const q = await fetch(HEIGHT, { method: "POST", headers: { "Content-Type": "application/json" }, signal: ctl.signal,
+          body: JSON.stringify({ shape: r.sLat.map((la, k) => ({ lat: +la.toFixed(5), lon: +r.sLon[k].toFixed(5) })), height_precision: 0 }) });
+        if (!q.ok) throw new Error(String(q.status)); return smoothHeights(r.sKm, (await q.json()).height);
+      } catch (_) { return null; } finally { clearTimeout(tm); }
+    }));
+    if (id !== RT.reqId) return;
+    // Nur einrechnen, wenn alle Routen Höhen haben – sonst wäre der Vergleich zwischen ihnen schief
+    const ok = hs.every(Boolean); RT.hillState = ok ? "ok" : "error"; RT.routes.forEach((r, k) => { r.h = ok ? hs[k] : null; });
+    applyConditions();
   }
   const WX_TEXT = c => c === 0 ? "klar" : c <= 2 ? "teils bewölkt" : c === 3 ? "bedeckt" : c <= 48 ? "Nebel" : c <= 55 ? "Nieselregen" : c <= 57 ? "gefrierender Niesel"
     : c <= 63 ? "Regen" : c <= 65 ? "starker Regen" : c <= 67 ? "gefrierender Regen" : c <= 77 ? "Schnee" : c <= 82 ? "Regenschauer" : c <= 86 ? "Schneeschauer" : "Gewitter";
@@ -1923,18 +1978,11 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     for (const g of out) if (g.guessed && out.some(o => o !== g && !o.guessed && o.delay > 0 && o.at <= g.end + 2 && o.end >= g.at - 2)) { g.delay = 0; g.guessed = false; }
     return out.sort((a, b) => a.at - b.at);
   }
-  // Wetter zur passenden Uhrzeit neu bewerten, Energie entlang der Route neu aufsummieren, Plan neu rechnen
+  // Wetter zur passenden Uhrzeit neu bewerten und neu planen (planAll summiert die Energie neu auf)
   function applyConditions() {
     for (const r of RT.routes) {
-      if (!r.wx || !r.wx.some(p => p.h)) { r.effKm = null; continue; }
+      if (!r.wx || !r.wx.some(p => p.h)) continue;
       for (const p of r.wx) Object.assign(p, wxAt(p, departMs() + travel(r, 0, p.at, 0) * 1.12 * 60000));   // +12 % grob für Ladepausen
-      const E = new Float64Array(r.sKm.length); let j = 0;
-      for (let k = 1; k < r.sKm.length; k++) {
-        const mid = (r.sKm[k] + r.sKm[k - 1]) / 2;
-        while (j + 1 < r.wx.length && Math.abs(r.wx[j + 1].at - mid) <= Math.abs(r.wx[j].at - mid)) j++;
-        E[k] = E[k - 1] + (r.sKm[k] - r.sKm[k - 1]) * (r.wx[j].f ?? 1);
-      }
-      r.effKm = E;
     }
     if (RT.routes.length) planAll(); renderRouteResultKeepOpen(); renderLegend(); drawMap();
   }
@@ -1959,7 +2007,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     el.innerHTML = items.map((it, n) => `<button type="button" data-sug="${n}" class="${n === rtSugSel ? "on" : ""}"><span>${esc(it.name)}</span>${it.sub ? `<span class="k">${esc(it.sub)}</span>` : ""}</button>`).join("");
     el.hidden = !items.length;
   }
-  function clearRoutes() { RT.reqId++; Object.assign(RT, { routes: [], plans: [], fixed: [], sel: 0, loading: false, error: "", wxState: "", trafficState: "" }); renderRouteResult(); drawMap(); }
+  function clearRoutes() { RT.reqId++; Object.assign(RT, { routes: [], plans: [], fixed: [], sel: 0, loading: false, error: "", wxState: "", hillState: "", trafficState: "" }); renderRouteResult(); drawMap(); }
   function placeInput(which, value) {
     if (RT[which]) { RT[which] = null; clearRoutes(); }
     const q = norm(value.trim()); clearTimeout(geoTimer); geoCtl?.abort();
@@ -2043,7 +2091,8 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     if (o.plug === "ccs" || o.plug === "chademo") RT.car.plug = o.plug;
     RT.car.preset = CARS.some(x => x.id === o.preset) ? o.preset : "";
     RT.car.model = MODELS.some(x => x.id === o.model) ? o.model : "";
-    if (!(+o.s > 0)) RT.car.s = RT.car.model ? MODELS.find(x => x.id === RT.car.model).s : 1;
+    const m = MODELS.find(x => x.id === RT.car.model);        // Modellwerte immer aus der Tabelle (alte Links/Speicherstände)
+    if (m) Object.assign(RT.car, { bat: m.bat, cons: m.cons, kw: m.kw, s: m.s }); else if (!(+o.s > 0)) RT.car.s = 1;
   }
   function saveCar() { try { localStorage.setItem("afir.car", JSON.stringify(RT.car)); } catch (_) { /* privat/voll: egal */ } }
   function loadCar() { try { applyCar(JSON.parse(localStorage.getItem("afir.car") || "null")); } catch (_) { /* kaputt: Standard */ } }
@@ -2081,10 +2130,10 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
         ${modelHint()}</div>
       ${slider("rtBat", "Akku", batText(), 30, 120, 1, c.bat)}
       ${slider("rtSoc", "Akkustand bei Abfahrt", `${c.soc} %`, 10, 100, 5, c.soc)}
-      ${slider("rtKw", "Max. Ladeleistung des Autos", kwText(), 40, 350, 5, c.kw)}
+      ${slider("rtKw", "Max. Ladeleistung des Autos", kwText(), 40, 350, 1, c.kw)}
       <p class="hint" id="rtCurve" style="margin-top:-6px">${curveText()}</p>
       <details class="more" id="rtMore"${RT.moreOpen ? " open" : ""}><summary>Weitere Einstellungen</summary><div>
-        ${slider("rtCons", "Verbrauch auf der Autobahn", consText(), 12, 32, 0.5, c.cons)}
+        ${slider("rtCons", "Verbrauch auf der Autobahn", consText(), 12, 32, 0.1, c.cons)}
         <div class="field"><span class="lab">Stecker</span><div class="chips">${[["ccs", "CCS"], ["chademo", "CHAdeMO"]].map(([v, l]) => `<button type="button" class="chip${c.plug === v ? " on" : ""}" data-plug="${v}">${l}</button>`).join("")}</div></div>
         ${c.plug === "chademo" ? `<p class="hint">CHAdeMO: Gleichstromsäulen mit CHAdeMO-Stecker, gerechnet mit höchstens ${CHADEMO_KW} kW.</p>` : ""}
         <div class="field"${c.plug === "chademo" ? " hidden" : ""}><span class="lab">Ladesäulen ab</span><div class="chips">${[[0, `automatisch (${autoMinKw()} kW)`], [50, "50 kW"], [100, "100 kW"], [150, "150 kW"]].map(([v, l]) => `<button type="button" class="chip${c.minKw === v ? " on" : ""}" data-minkw="${v}">${l}</button>`).join("")}</div></div>
@@ -2093,34 +2142,48 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
         ${slider("rtTgt", "Laden bis", `${c.target} %`, 50, 100, 5, c.target)}
       </div></details>
       <div id="rtResult" style="display:grid;gap:12px"></div>
-      <p class="hint">Passend heißt: Gleichstrom (DC), Stecker ${c.plug === "chademo" ? `CHAdeMO (höchstens ${CHADEMO_KW} kW)` : `CCS, Ladesäule ab ${mk} kW`}. Start und Ziel werden zur Suche an Photon (komoot) und zur Routenberechnung an einen OSRM-Server (OpenStreetMap) übertragen.</p>`;
+      <p class="hint">Passend heißt: Gleichstrom (DC), Stecker ${c.plug === "chademo" ? `CHAdeMO (höchstens ${CHADEMO_KW} kW)` : `CCS, Ladesäule ab ${mk} kW`}. Start und Ziel werden zur Suche an Photon (komoot) und zur Routenberechnung an einen OSRM-Server (OpenStreetMap) übertragen, Punkte der Strecke an Open-Meteo (Wetter) und FOSSGIS (Höhen).</p>`;
   }
   const kwText = () => `${RT.car.kw} kW`;
   const curveText = () => `Laden 10 → 80 % dauert damit ≈ ${nf0.format(tenToEighty())} min (an einer ausreichend starken Säule).`;
   function modelHint() {
     const m = MODELS.find(x => x.id === RT.car.model); if (!m) return "";
-    return `<p class="hint" id="rtModelHint">${m.t ? `Herstellerangabe 10 → 80 %: ${m.t} min an einer starken Säule. ` : "Lädt mit höchstens 50 kW. "}Typische, gerundete Werte – Akku, Verbrauch und Leistung lassen sich unten anpassen.</p>`;
+    return `<p class="hint" id="rtModelHint">Werte von <a href="https://ev-database.org/car/${m.ev}" target="_blank" rel="noopener">EV Database</a>: 10 → 80 % in ${m.t} min an einer starken Säule, Verbrauch bei 110 km/h und mildem Wetter. Wer schneller fährt, verbraucht mehr – unten anpassen.</p>`;
   }
   const batText = () => `${RT.car.bat} kWh · Reichweite ≈ ${nf0.format(rangeKm())} km`;
   const consText = () => `${nf1.format(RT.car.cons)} kWh/100 km`;
-  // Abschnitt "Wetter & Verkehr" im Ergebnis
+  const useBadge = x => { const ex = Math.round((x ?? 0) * 100); return badge(ex >= 10 ? "warn" : ex <= -3 ? "good" : "", ex >= 1 ? `Verbrauch ≈ +${ex} %` : ex <= -1 ? `Verbrauch ≈ −${-ex} %` : "Verbrauch wie eingestellt"); };
+  // Höhenprofil als kleine Fläche, die Ladestopps als senkrechte Striche
+  function hillHtml(r, p) {
+    if (!RT.useHills) return `<span class="s">Nicht eingerechnet – gerechnet wie auf ebener Strecke.</span>`;
+    if (!r.h) return `<span class="s">${RT.hillState === "error" ? "Höhendaten nicht erreichbar – gerechnet wie auf ebener Strecke." : "Wird geladen …"}</span>`;
+    const h = r.h, K = r.sKm, n = h.length, L = K[n - 1]; let up = 0, down = 0, top = 0;
+    for (let k = 1; k < n; k++) { const d = h[k] - h[k - 1]; if (d > 0) up += d; else down -= d; if (h[k] > h[top]) top = k; }
+    const lo = Math.min(...h), span = Math.max(100, h[top] - lo), x = v => (v / L * 300).toFixed(1), y = v => (40 - (v - lo) / span * 34).toFixed(1);
+    const pts = []; const st = Math.max(1, Math.floor(n / 300)); for (let k = 0; k < n; k += st) pts.push(`${x(K[k])},${y(h[k])}`); pts.push(`${x(L)},${y(h[n - 1])}`);
+    const at = km0 => { let k = 0; while (k < n - 1 && K[k] < km0) k++; return h[k]; }, r10 = v => nf0.format(Math.round(v / 10) * 10);
+    return `<span class="s">≈ ${r10(up)} m bergauf, ${r10(down)} m bergab · höchster Punkt ${r10(h[top])} m bei km ${nf0.format(K[top])}</span>
+      <svg class="hills" viewBox="0 0 300 44" preserveAspectRatio="none" role="img" aria-label="Höhenprofil der Route"><polygon points="0,44 ${pts.join(" ")} 300,44"/><polyline points="${pts.join(" ")}"/>${p.stops.map(s => `<line x1="${x(s.e.at)}" x2="${x(s.e.at)}" y1="${y(at(s.e.at))}" y2="44"/>`).join("")}</svg>
+      <div class="badges">${useBadge(p.hillExtra)}</div>`;
+  }
+  // Abschnitt "Wetter, Verkehr & Steigung" im Ergebnis
   function conditionsHtml(r, p) {
     const sw = (k, on, l) => `<button type="button" class="chip${on ? " on" : ""}" data-cond="${k}" aria-pressed="${on}">${l}</button>`;
     // Wetter
     let wx;
     if (!RT.useWeather) wx = `<span class="s">Nicht eingerechnet – Verbrauch wie eingestellt.</span>`;
     else if (RT.wxState === "loading" || (!RT.wxState && !r.wx)) wx = `<span class="s">Wird geladen …</span>`;
-    else if (!r.effKm) wx = `<span class="s">Wetterdaten nicht erreichbar – gerechnet ohne Wetter.</span>`;
+    else if (!r.wx?.some(x => x.h)) wx = `<span class="s">Wetterdaten nicht erreichbar – gerechnet ohne Wetter.</span>`;
     else {
       const pts = r.wx.filter(x => x.ok), Ts = pts.map(x => x.T).filter(x => x != null);
       const wet = pts.filter(x => x.pr >= 0.2 || x.sn > 0.05), icy = pts.filter(x => x.icy), head = Math.max(0, ...pts.map(x => x.head)), tail = Math.min(0, ...pts.map(x => x.head));
-      const extra = p.wxExtra ?? 0, ex = Math.round(extra * 100);
+      const extra = p.wxExtra ?? 0;
       const parts = [`${nf0.format(Math.min(...Ts))} bis ${nf0.format(Math.max(...Ts))} °C`.replace(/^(-?\d+) bis \1 °C$/, "$1 °C")];
       if (wet.length) parts.push(`${wet.some(x => x.sn > 0.05 || [71, 73, 75, 77, 85, 86].includes(x.code)) ? "Schnee" : "Regen"} ab km ${nf0.format(wet[0].at)}`); else parts.push("trocken");
       if (head >= 15) parts.push(`Gegenwind bis ${nf0.format(head)} km/h`); else if (tail <= -15) parts.push(`Rückenwind bis ${nf0.format(-tail)} km/h`);
       const strip = pickEven(pts, 6).map(x => `<span class="wxc" title="${esc(WX_TEXT(x.code))}, Wind ${nf0.format(x.ws)} km/h"><b>${WX_ICON(x.code)} ${nf0.format(x.T)}°</b><span>km ${nf0.format(x.at)} · ${fmtHM.format(new Date(x.eta))}</span></span>`).join("");
       wx = `<span class="s">${parts.join(" · ")}</span>
-        <div class="badges">${badge(ex >= 10 ? "warn" : ex <= -3 ? "good" : "", ex >= 1 ? `Verbrauch ≈ +${ex} %` : ex <= -1 ? `Verbrauch ≈ −${-ex} %` : "Verbrauch wie eingestellt")}${icy.length ? badge("bad", `Glättegefahr ab km ${nf0.format(icy[0].at)}`) : ""}</div>
+        <div class="badges">${useBadge(extra)}${icy.length ? badge("bad", `Glättegefahr ab km ${nf0.format(icy[0].at)}`) : ""}</div>
         <div class="wxstrip">${strip}</div>`;
     }
     // Verkehr
@@ -2136,8 +2199,8 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
           <ul class="incs">${inc.slice(0, 8).map(x => `<li><span class="sev s${x.sev}"></span><span><b>km ${nf0.format(x.at)} · ${esc(x.road.replace(/^A/, "A "))} · ${esc(x.what)}</b>${x.speed ? ` · Ø ${x.speed} km/h` : ""}<br><span class="s">${esc(x.title)}${x.cause ? " · " + esc(x.cause) : ""}<br>${jamNote(x, p)}</span></span></li>`).join("")}</ul>
           ${inc.length > 8 ? `<span class="s">… und ${inc.length - 8} weitere</span>` : ""}`);
     }
-    return `<div class="sect"><div class="sect-h"><h3>Wetter &amp; Verkehr</h3><div class="chips">${sw("weather", RT.useWeather, "Wetter")}${sw("traffic", RT.useTraffic, "Verkehr")}</div></div>
-      <div class="cond"><div><span class="lab">Wetter unterwegs</span>${wx}</div><div><span class="lab">Verkehrslage Autobahn</span>${tr}</div></div></div>`;
+    return `<div class="sect"><div class="sect-h"><h3>Einflüsse</h3><div class="chips">${sw("weather", RT.useWeather, "Wetter")}${sw("traffic", RT.useTraffic, "Verkehr")}${sw("hills", RT.useHills, "Steigung")}</div></div>
+      <div class="cond"><div><span class="lab">Wetter unterwegs</span>${wx}</div><div><span class="lab">Verkehrslage Autobahn</span>${tr}</div><div><span class="lab">Höhenprofil</span>${hillHtml(r, p)}</div></div></div>`;
   }
   // Ergebnis neu zeichnen, ohne dass aufgeklappte Alternativen zuklappen
   function renderRouteResultKeepOpen() {
@@ -2201,7 +2264,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
         ${p.gap ? "" : `<li><span class="dot b">B</span><div><div class="h"><b>${esc(RT.to.name)}</b><span class="time">${timeText(p.eta)}</span></div><span class="s">Ankunft mit ${nf0.format(p.arrive * 100)} % Akku</span></div></li>`}
       </ol></div>
       ${p.gap ? "" : navLinks(p)}
-      <p class="hint">Fahrzeit laut OpenStreetMap-Routing; Verkehr: aktuelle Meldungen der Autobahn GmbH (nur Autobahnen, gemeldete Verzögerungen zählen voll in der ersten Stunde und laufen bis 3 h aus). Wetter: Open-Meteo-Vorhersage zur erwarteten Uhrzeit; Kälte, Nässe, Schnee und Gegenwind erhöhen den Verbrauch (Schätzung). Ladezeit geschätzt über eine typische Ladekurve (ab etwa 50 % deutlich langsamer), bei Modellen auf die Herstellerangabe für 10 → 80 % abgestimmt; die Säule begrenzt zusätzlich. Chance auf freien Platz: kurzfristig Live-Status, später Prognose aus der gemessenen Auslastung. Umweg geschätzt (Luftlinie × ${nf1.format(DETOUR)}). Reihenfolge der Vorschläge: möglichst weit kommen, freier Platz, Ladeleistung, dann Umweg und Preis.</p>`;
+      <p class="hint">Fahrzeit laut OpenStreetMap-Routing; Verkehr: aktuelle Meldungen der Autobahn GmbH (nur Autobahnen, gemeldete Verzögerungen zählen voll in der ersten Stunde und laufen bis 3 h aus). Wetter: Open-Meteo-Vorhersage zur erwarteten Uhrzeit; Kälte, Nässe, Schnee und Gegenwind erhöhen den Verbrauch (Schätzung). Steigungen: Höhendaten vom Valhalla-Server von FOSSGIS, Gewicht grob aus der Akkugröße; Brücken und Tunnel kennt das Geländemodell nicht. Ladezeit geschätzt über eine typische Ladekurve (ab etwa 50 % deutlich langsamer), bei Modellen auf die Ladezeit 10 → 80 % laut EV Database abgestimmt; die Säule begrenzt zusätzlich. Chance auf freien Platz: kurzfristig Live-Status, später Prognose aus der gemessenen Auslastung. Umweg geschätzt (Luftlinie × ${nf1.format(DETOUR)}). Reihenfolge der Vorschläge: möglichst weit kommen, freier Platz, Ladeleistung, dann Umweg und Preis.</p>`;
   }
   function staleNote() {
     if (!isStale() || /simul/i.test(D.meta.source)) return "";
@@ -2218,7 +2281,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     if (t.dataset.dep) { const v = t.dataset.dep;
       setDepart(v === "now" ? null : v === "tom" ? nextMorning().ms : Date.now() + +v * 60000); return true; }
     if (t.id === "rtShare") { copyShare(t); return true; }
-    if (t.dataset.cond) { if (t.dataset.cond === "weather") RT.useWeather = !RT.useWeather; else RT.useTraffic = !RT.useTraffic; replan(); return true; }
+    if (t.dataset.cond) { const k = { weather: "useWeather", traffic: "useTraffic", hills: "useHills" }[t.dataset.cond]; RT[k] = !RT[k]; replan(); return true; }
     if (t.dataset.rt) { RT.sel = +t.dataset.rt; renderRouteResult(); drawMap(); return true; }
     if (t.dataset.alts) { const n = +t.dataset.alt, p = RT.plans[RT.sel]; RT.fixed[RT.sel] = [...p.stops.slice(0, n).map(s => s.e.s), +t.dataset.alts]; replan(); return true; }
     if (t.dataset.sug) { choosePlace(+t.dataset.sug); return true; }
