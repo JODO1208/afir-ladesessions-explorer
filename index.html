@@ -2,10 +2,17 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nYzQv0w4yDhqbO5OnAFG4zRJRXVlB7q0kxU2RTNq37Y='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://routing.openstreetmap.de https://router.project-osrm.org https://photon.komoot.io https://api.open-meteo.com https://verkehr.autobahn.de https://valhalla1.openstreetmap.de; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="description" content="Freie Ladesäulen in Deutschland auf einen Blick: Live-Status, Routenplaner mit Ladestopps, Wetter und Verkehr, Prognosen und Preise.">
+<title>Ladesession-Explorer</title>
+<meta name="theme-color" content="#101420">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
 <body>
-<title>Ladesession-Explorer</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
@@ -18,6 +25,7 @@
   --surface: #ffffff; --glass: rgba(255,255,255,.84); --raised: #f3f4f8; --shadow: 0 10px 30px rgba(15,20,36,.14), 0 2px 6px rgba(15,20,36,.08);
   --accent: #3355ff; --accent-ink: #ffffff; --accent-soft: rgba(51,85,255,.12);
   --ac: #2a78d6; --dc: #eb6834; --critical: #d03b3b; --good: #0ca30c;
+  --st-free: #0f9f78; --st-occ: #f29a2e; --st-down: #a3216b; --st-none: #b7bdcb;
   --u0: #fde9a9; --u1: #fdc46b; --u2: #f99a4a; --u3: #ec6a3c; --u4: #d43d3a; --u5: #a51f3d; --u6: #6b0f3a;
   --g0: #efe7fb; --g1: #d3bff4; --g2: #b294ea; --g3: #8f69dc; --g4: #6c43c4; --g5: #4a1d96;
   --water: #b9d3e6; --land: #f4f2ee; --land-nb: #e7e4de; --urban: #e8e1d5; --road1: #f3b26a; --road1c: #c98a45;
@@ -31,6 +39,7 @@
   --surface: #141820; --glass: rgba(20,24,32,.82); --raised: #1d222c; --shadow: 0 10px 30px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.3);
   --accent: #7b93ff; --accent-ink: #0b0f1a; --accent-soft: rgba(123,147,255,.16);
   --ac: #3987e5; --dc: #d95926; --critical: #e06060; --good: #3ccf6e;
+  --st-free: #2fd0a0; --st-occ: #ffb347; --st-down: #d9488f; --st-none: #4f5668;
   --g0: #2a1a4d; --g1: #3d2670; --g2: #5a36a3; --g3: #7d55cf; --g4: #a283e6; --g5: #cdb9f5;
   --water: #0e1d2c; --land: #1b2028; --land-nb: #15191f; --urban: #252b35; --road1: #a8763c; --road1c: #4e371c;
   --road2: #3a414d; --road2c: #262b33; --border: #6e6597; --label: #cfd4de; --halo: rgba(12,15,20,.9); --pt-halo: rgba(0,0,0,.7);
@@ -40,6 +49,7 @@
   --surface: #141820; --glass: rgba(20,24,32,.82); --raised: #1d222c; --shadow: 0 10px 30px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.3);
   --accent: #7b93ff; --accent-ink: #0b0f1a; --accent-soft: rgba(123,147,255,.16);
   --ac: #3987e5; --dc: #d95926; --critical: #e06060; --good: #3ccf6e;
+  --st-free: #2fd0a0; --st-occ: #ffb347; --st-down: #d9488f; --st-none: #4f5668;
   --g0: #2a1a4d; --g1: #3d2670; --g2: #5a36a3; --g3: #7d55cf; --g4: #a283e6; --g5: #cdb9f5;
   --water: #0e1d2c; --land: #1b2028; --land-nb: #15191f; --urban: #252b35; --road1: #a8763c; --road1c: #4e371c;
   --road2: #3a414d; --road2c: #262b33; --border: #6e6597; --label: #cfd4de; --halo: rgba(12,15,20,.9); --pt-halo: rgba(0,0,0,.7);
@@ -117,12 +127,39 @@ button { font: inherit; color: inherit; }
 .sect-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .sect-h h3 { font-size: 13.5px; }
 .list { display: grid; gap: 2px; }
-.row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1px 10px; align-items: center; padding: 8px; border-radius: 10px; cursor: pointer; border: 1px solid transparent; }
+.row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1px 10px; align-items: start; padding: 8px; border-radius: 10px; cursor: pointer; border: 1px solid transparent; }
 .row:hover { background: var(--raised); }
+.star { width: 34px; height: 34px; }
+.star.on { color: var(--accent); border-color: var(--accent); }
+.star.on svg { fill: currentColor; }
+.heads { display: flex; gap: 6px; flex: none; }
+.filterbtn { display: none; position: relative; }
+.filterbtn .n { position: absolute; top: -5px; right: -5px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--accent); color: var(--accent-ink); font-size: 10.5px; font-weight: 700; display: grid; place-items: center; }
+.grabber { display: none; }
+.favrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 7px 8px; border-radius: 10px; background: var(--raised); }
+.favrow .t { display: grid; text-align: left; border: 0; background: none; padding: 0; cursor: pointer; min-width: 0; }
+.favrow .t b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.favrow .t span { color: var(--ink-2); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xbtn { border: 0; background: none; width: 28px; height: 28px; border-radius: 8px; cursor: pointer; color: var(--muted); font-size: 16px; line-height: 1; }
+.xbtn:hover { background: var(--accent-soft); color: var(--ink); }
+.tripbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--raised); }
+.tripbar .t { font-weight: 700; font-size: 14.5px; overflow-wrap: anywhere; }
+.tripbar .s { color: var(--ink-2); font-size: 12.5px; }
+.tripbar .btnrow { grid-row: 1 / span 2; grid-column: 2; }
+#rtForm { display: grid; gap: 14px; }
+.cards { display: grid; gap: 2px; }
+.cards label { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 7px 4px; cursor: pointer; font-size: 13px; border-radius: 8px; }
+.cards label:hover { background: var(--accent-soft); }
+.cards input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
+.cards .f { color: var(--ink-2); font-size: 12px; white-space: nowrap; }
+.mine { grid-column: 1 / -1; font-size: 12.5px; color: var(--ink-2); }
+.mine b { color: var(--ink); }
+.toast { position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 12px; align-items: center; padding: 9px 10px 9px 16px; border-radius: 14px; font-size: 13px; max-width: calc(100% - 24px); }
+.toast[hidden] { display: none; }
 .row.on { border-color: var(--accent); background: var(--accent-soft); }
 .row .rk { grid-row: span 2; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-weight: 700; font-size: 12px; background: var(--raised); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .row .t { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row .s { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .s { color: var(--ink-2); font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
 .row .u { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
 .row .us { color: var(--muted); font-size: 11.5px; text-align: right; white-space: nowrap; }
 .meter { height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 3px; }
@@ -174,6 +211,7 @@ input[type=search].mini { width: 100%; font: inherit; font-size: 13px; color: va
 
 /* ---------- Kartensteuerung ---------- */
 .mapctl { position: absolute; z-index: 4; right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(var(--drawer-h) + 24px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 8px; justify-items: end; }
+@media (max-width: 1340px) { body.detail-open .maplegend { display: none; } }
 body.detail-open .mapctl { right: calc(360px + 24px + max(12px, env(safe-area-inset-right, 0px))); }
 body.drawer-open { --drawer-h: min(54vh, 560px); }
 .mapctl, .maplegend, .dock { transition: bottom .25s ease; }
@@ -214,7 +252,7 @@ svg.chart text { fill: var(--ink-2); font-family: var(--font-body); font-size: 1
 #loading .glass { padding: 18px 22px; display: flex; gap: 12px; align-items: center; }
 .spin { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--line-2); border-top-color: var(--accent); animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .spin { animation: none; } .drawer, .mapctl, .maplegend, .dock { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } .drawer, .mapctl, .maplegend, .dock, .detail { transition: none !important; } }
 
 /* ---------- Routenplaner ---------- */
 .places { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; align-items: center; }
@@ -257,6 +295,7 @@ details.more > div { display: grid; gap: 14px; }
 .tl .h .time { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tl .s { color: var(--ink-2); font-size: 12.5px; }
 .linkish { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.callout .linkish { white-space: normal; color: var(--accent); text-decoration: underline; }
 .linkish:hover { color: var(--accent); text-decoration: underline; }
 .stopbody { display: grid; gap: 5px; }
 .badge.good { background: color-mix(in srgb, var(--good) 16%, transparent); }
@@ -293,21 +332,38 @@ details.alts .alt .btn { grid-row: 1 / span 2; grid-column: 2; padding: 4px 9px;
   :root { --dock-w: 0px; }
   .brand small, .brand h1 { display: none; }
   .topbar { padding: 6px; gap: 6px; }
-  .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; flex-basis: 100%; padding-bottom: 2px; }
-  .search { max-width: none; }
+  .filters { display: none; flex: 0 0 100%; width: 100%; min-width: 0; gap: 10px; padding: 6px 2px 4px; }
+  .filters > * { min-width: 0; max-width: 100%; }
+  .attrib { left: 8px; right: auto; max-width: calc(100% - 190px); bottom: calc(var(--sheet, 46vh) + 14px + env(safe-area-inset-bottom, 0px)); font-size: 9.5px; line-height: 1.3; }
+  body.filters-open .filters { display: flex; }
+  #themeBtn { display: none; order: 9; margin: -48px 0 6px 52px; width: 38px; height: 38px; }
+  body.filters-open #themeBtn { display: grid; }
+  #resetFilters { width: 38px; height: 38px; }
+  .filters .chip, .filters .power { flex: 1 1 100%; justify-content: flex-start; min-height: 42px; }
+  .filters .chip select { flex: 1; }
+  .filters .seg { flex: 1 1 auto; } .filters .seg button { flex: 1; min-height: 38px; }
+  .filters .krange { flex: 1; margin-right: 6px; }
+  .filterbtn { display: grid; width: 40px; height: 40px; }
+  .search { max-width: none; flex: 1 1 0; min-width: 0; }
+  .search input { height: 40px; font-size: 16px; }
+  .place input, #rtDep, .rt-select, input[type=search].mini { font-size: 16px; min-height: 42px; }      /* unter 16 px zoomt iOS beim Antippen hinein */
+  .chips .chip { min-height: 36px; padding: 6px 13px; }
+  .grabber { display: grid; place-items: center; flex: none; width: 100%; height: 22px; margin: 0; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; }
+  .grabber::before { content: ""; width: 40px; height: 5px; border-radius: 3px; background: var(--line-2); }
+  .detail .grabber { margin: -12px 0 -8px; }
+  .zoom #zin, .zoom #zout { display: none; }
   .dock { top: auto; left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); width: auto;
-    bottom: calc(8px + env(safe-area-inset-bottom, 0px)); height: 42vh; }
-  .dock.min { height: 64px; }
-  .dock.min .pane { display: none; }
-  .tabs { grid-template-columns: repeat(6, 1fr); border-bottom: 0; gap: 2px; padding: 6px; }
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px)); height: var(--sheet, 46vh); transition: height .22s ease; }
+  .dock.dragging, .detail.dragging { transition: none; }
+  body.dockmin .dock .pane { display: none; }
+  .tabs { grid-template-columns: repeat(6, 1fr); border-bottom: 0; gap: 2px; padding: 0 6px 6px; }
   .tabs button { font-size: 10.5px; padding: 6px 2px 5px; }
   .tabs .mobile-only { display: grid; }
   .drawer { display: none; }
   .detail { left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); width: auto; top: auto;
-    bottom: calc(8px + env(safe-area-inset-bottom, 0px)); max-height: 62vh; z-index: 6; }
-  .mapctl { bottom: calc(42vh + 20px + env(safe-area-inset-bottom, 0px)); }
-  body.dockmin .mapctl { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
-  body.detail-open .mapctl { right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(62vh + 20px); }
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px)); max-height: var(--dsheet, 62vh); z-index: 6; transition: max-height .22s ease; }
+  .mapctl { bottom: calc(var(--sheet, 46vh) + 20px + env(safe-area-inset-bottom, 0px)); }
+  body.detail-open .mapctl { right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(var(--dsheet, 62vh) + 20px); }
   .status, .maplegend { display: none; }
   .charts2, .lab { grid-template-columns: minmax(0, 1fr); }
 }
@@ -325,6 +381,8 @@ details.alts .alt .btn { grid-row: 1 / span 2; grid-column: 2; padding: 4px 9px;
     <input id="q" type="search" placeholder="Ort oder Betreiber suchen" autocomplete="off" aria-label="Ort oder Betreiber suchen">
     <div class="suggest glass" id="suggest" role="listbox" hidden></div>
   </div>
+  <button type="button" class="iconbtn" id="themeBtn"></button>
+  <button type="button" class="iconbtn filterbtn" id="filterBtn" aria-expanded="false" aria-controls="filters" aria-label="Filter"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="n" id="filterN" hidden></span></button>
   <div class="filters" id="filters">
     <label class="chip" id="regionChip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
       <select id="region" aria-label="Bundesland"><option value="-1">Ganz Deutschland</option></select></label>
@@ -352,6 +410,7 @@ details.alts .alt .btn { grid-row: 1 / span 2; grid-column: 2; padding: 4px 9px;
 </header>
 
 <aside class="dock glass" id="dock" aria-label="Werkzeuge">
+  <button type="button" class="grabber" aria-label="Fenster größer oder kleiner ziehen"></button>
   <div class="tabs" role="tablist" id="tabs">
     <button role="tab" data-tab="overview" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>Überblick</button>
     <button role="tab" data-tab="route" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/></svg>Route</button>
@@ -392,22 +451,54 @@ details.alts .alt .btn { grid-row: 1 / span 2; grid-column: 2; padding: 4px 9px;
 
 <div id="loading"><div class="glass"><div class="spin"></div>Entpacke Daten für alle Ladepunkte …</div></div>
 <div id="tip" hidden></div>
+<div class="toast glass" id="toast" role="status" hidden></div>
 
 <script>
 const AFIR_B64 = "__AFIR_DATA_B64__";
 (async function () {
   "use strict";
   const $ = id => document.getElementById(id);
+  // Kleiner Speicher im Browser (Design, Favoriten, letzte Routen, Ladekarten) – verlässt das Gerät nicht
+  const mem = {
+    get(k, d) { try { const v = JSON.parse(localStorage.getItem("afir." + k)); return v ?? d; } catch (_) { return d; } },
+    set(k, v) { try { localStorage.setItem("afir." + k, JSON.stringify(v)); } catch (_) { /* privat oder voll */ } },
+  };
+  const THEMES = [["auto", "Design: wie das System", '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>'],
+                  ["light", "Design: hell", '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'],
+                  ["dark", "Design: dunkel", '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/>']];
+  function applyTheme(t) {
+    const x = THEMES.find(q => q[0] === t) || THEMES[0];
+    if (x[0] === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = x[0];
+    const b = $("themeBtn"); b.title = x[1] + " (tippen zum Wechseln)"; b.setAttribute("aria-label", b.title); b.dataset.t = x[0];
+    b.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">${x[2]}</svg>`;
+  }
+  applyTheme(mem.get("theme", "auto"));
+  $("themeBtn").onclick = () => { const i = THEMES.findIndex(q => q[0] === $("themeBtn").dataset.t), n = THEMES[(i + 1) % THEMES.length][0]; mem.set("theme", n); applyTheme(n); };
   // Daten: eingebettet (lokale Datei, Artifact) oder als eigene Datei data.b64 neben der Seite
   // (öffentliche Seite: wird stündlich vom Mac aktualisiert, ohne die Seite selbst neu zu bauen)
-  let B64 = AFIR_B64;
-  if (B64.startsWith("__")) {
+  let B64 = AFIR_B64, dataSaved = 0;                        // dataSaved: Zeitpunkt der gespeicherten Fassung, 0 = frisch geladen
+  const SPLIT = B64.startsWith("__"), CACHE_OK = SPLIT && "caches" in window && isSecureContext;
+  const DATA_URL = "data.b64", MAX_AGE_H = 3;
+  // Frische Daten holen und fürs nächste Öffnen speichern
+  async function loadData() {
+    const r = await fetch(DATA_URL, { cache: "no-cache" }); if (!r.ok) throw new Error(String(r.status));
+    const text = (await r.text()).trim();
+    if (CACHE_OK) caches.open("afir-data").then(c => c.put(DATA_URL, new Response(text, { headers: { "x-saved": String(Date.now()) } }))).catch(() => {});
+    return text;
+  }
+  async function savedData() {
+    if (!CACHE_OK) return null;
+    try { const r = await (await caches.open("afir-data")).match(DATA_URL); return r ? { text: await r.text(), at: +r.headers.get("x-saved") || 1 } : null; } catch (_) { return null; }
+  }
+  if (SPLIT) {
+    const old = await savedData(), young = old && Date.now() - old.at < MAX_AGE_H * 3600000;
     try {
-      const r = await fetch("data.b64", { cache: "no-cache" });
-      if (!r.ok) throw new Error(String(r.status));
-      B64 = (await r.text()).trim();
+      if (young) { B64 = old.text; dataSaved = old.at; }      // sofort zeigen, im Hintergrund auf neue Daten prüfen (siehe Start)
+      else if (old) B64 = await Promise.race([loadData(), new Promise((_, no) => setTimeout(no, 8000))]).catch(() => { dataSaved = old.at; return old.text; });
+      else B64 = await loadData();
     } catch (e) {
-      $("loading").firstChild.textContent = "Keine Daten gefunden. Seite mit python -m afir_sessions explore erzeugen.";
+      $("loading").firstChild.textContent = location.hostname === "localhost" ? "Keine Daten gefunden. Seite mit python -m afir_sessions explore erzeugen."
+        : "Die Daten konnten nicht geladen werden. Bitte die Internetverbindung prüfen und die Seite neu laden.";
       return;
     }
   }
@@ -422,6 +513,8 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     $("loading").firstChild.textContent = "Die Daten konnten nicht entpackt werden. Bitte einen aktuellen Browser verwenden (Chrome, Edge, Firefox oder Safari ab 16.4).";
     return;
   }
+  for (const k of D.delta || []) { const a = D.points[k]; for (let i = 1; i < a.length; i++) a[i] += a[i - 1]; }   // als Differenzen übertragen
+  const APPROX = new Set(D.approx || []);                    // Standorte, deren Registerkoordinaten nicht zur Adresse passen
   const P = D.points, N = P.lat.length, ST = D.stations, NS = ST.addr.length;
   const BOUNDS = D.classes.bounds, UNK = BOUNDS.length, NCL = D.classes.labels.length;
   const W0 = D.meta.w0, W1 = D.meta.w1, DAYS = (D.meta.observed ?? (W1 - W0)) / 86400;   // nur beobachtete Zeit
@@ -478,26 +571,25 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     gaps: { metric: "util", size: 10 },
     rules: { ...RULES0 }, labSeed: 1, day: "all", brandSort: "n", brandQuery: "",
   };
-  const mask = new Uint8Array(N); let nSel = 0;
+  const mask = new Uint8Array(N); let nSel = 0, maskSig = 0;
   const classAllowed = c => c === UNK ? state.pmin === 0 && state.pmax === BOUNDS.length : c >= state.pmin && c < state.pmax;
   const typeAllowed = t => state.type === "all" || state.type === t;
   const vehicleOk = i => state.vehicle === "all" || (state.vehicle === "truck" ? P.truck[i] > 0 : P.big[i] > 0);
   const baseOk = i => (state.region < 0 || P.region[i] === state.region) && typeAllowed(P.type[i]) && classAllowed(cls[i]) && vehicleOk(i);
-  function updateMask() { nSel = 0; for (let i = 0; i < N; i++) { const ok = baseOk(i) && (state.brand < 0 || brandOf[i] === state.brand); mask[i] = ok; nSel += ok; } }
+  function updateMask() { nSel = 0; maskSig++; for (let i = 0; i < N; i++) { const ok = baseOk(i) && (state.brand < 0 || brandOf[i] === state.brand); mask[i] = ok; nSel += ok; } }
 
   // ================================================================== Farben
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   let C = {}, UR = [], GR = [];
   function readColors() {
-    for (const n of ["water", "land", "land-nb", "urban", "road1", "road1c", "road2", "road2c", "border", "label", "halo", "pt-halo", "accent", "ink", "ink-2", "surface", "critical", "ac", "dc", "muted", "line-2", "glass"]) C[n] = css("--" + n);
+    for (const n of ["water", "land", "land-nb", "urban", "road1", "road1c", "road2", "road2c", "border", "label", "halo", "pt-halo", "accent", "ink", "ink-2", "surface", "critical", "ac", "dc", "muted", "line-2", "glass", "raised", "st-free", "st-occ", "st-down", "st-none"]) C[n] = css("--" + n);
     C.font = css("--font-body");
     UR = [0, 1, 2, 3, 4, 5, 6].map(i => hex(css(`--u${i}`))); GR = [0, 1, 2, 3, 4, 5].map(i => hex(css(`--g${i}`)));
   }
   const ramp = (stops, t) => { t = Math.max(0, Math.min(1, t)) * (stops.length - 1); const i = Math.min(stops.length - 2, Math.floor(t)), f = t - i; return `rgb(${stops[i].map((v, k) => Math.round(v + (stops[i + 1][k] - v) * f)).join(",")})`; };
   const util = t => ramp(UR, t), gapc = t => ramp(GR, t);
-  const UTIL_CAP = 500, NB = 9;
-  const bucketOf = u => Math.min(NB - 1, Math.floor(u / UTIL_CAP * NB));
+  const UTIL_CAP = 500;
 
   // ================================================================== Tooltip
   const tip = $("tip");
@@ -560,7 +652,6 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   const canvas = $("map"), ctx = canvas.getContext("2d");
   const view = { k: 1, tx: 0, ty: 0, k0: 1 };
   let cw = 0, ch = 0, dpr = 1, userMoved = false;
-  const LOD_STEPS = [1.7, 3.2, 6, 11, 20];
   const DE_BOX = [mercX(5.87), mercY(55.06), mercX(15.04), mercY(47.27)];
   function safeRect() {         // Kartenbereich, der nicht von Panels verdeckt ist
     const narrow = innerWidth <= 820;
@@ -589,7 +680,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     dpr = window.devicePixelRatio || 1;
     const pw = cw, ph = ch; cw = innerWidth; ch = innerHeight;
     canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
-    document.documentElement.style.setProperty("--top", ($("topbar").getBoundingClientRect().bottom + 12) + "px");
+    syncTopHeight(); if (narrow()) { setSheet($("dock"), sheetLevel.dock); setSheet($("detail"), sheetLevel.detail); }
     if (!userMoved) { fitTo(state.region); return; }
     view.tx += (cw - pw) / 2; view.ty += (ch - ph) / 2; drawMap();
   }
@@ -600,14 +691,6 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   }
   function flyTo(X0, Y0, zRel) { userMoved = true; const r = safeRect(); view.k = view.k0 * zRel; view.tx = (r.x0 + r.x1) / 2 - X0 * view.k; view.ty = (r.y0 + r.y1) / 2 - Y0 * view.k; drawMap(); }
   const toScreen = (x, y) => [x * view.k + view.tx, y * view.k + view.ty];
-  function visibleClasses() {
-    const allowed = []; for (let c = BOUNDS.length - 1; c >= 0; c--) if (classAllowed(c)) allowed.push(c);
-    const z = view.k / view.k0; let n = 1; for (const s of LOD_STEPS) if (z >= s) n++;
-    const vis = new Uint8Array(NCL); allowed.slice(0, n).forEach(c => vis[c] = 1);
-    if (vis[0] && classAllowed(UNK)) vis[UNK] = 1;
-    return { vis, complete: n >= allowed.length, lowest: allowed.slice(0, n).pop() };
-  }
-
   // ---------------------------------------------------------------- OSM-Kacheln (Hybrid)
   const tiles = new Map(); let osmOK = null;
   const TILE_URL = (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
@@ -678,7 +761,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   }
 
   // ---------------------------------------------------------------- Ebenen: Punkte, Sechsecke, Prognose
-  let grid = new Map(), drawnR = 2, raf = 0, lastShown = 0, ptAlpha = 1;
+  let grid = new Map(), drawnR = 2, raf = 0, clusterHits = [];
   const GRID = 12;
   function drawMap() { cancelAnimationFrame(raf); raf = requestAnimationFrame(drawNow); }
   function drawNow() {
@@ -689,8 +772,8 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     if (tilesOn) drawTiles(); else drawVector(z);
     if (state.tab === "gaps") drawHexes();
     const routeOn = state.tab === "route" && (RT.routes.length || RT.from || RT.to);
-    ptAlpha = state.tab === "gaps" ? 0.55 : routeOn && RT.routes.length ? 0.3 : 1;
-    drawPoints(z);
+    // Bei den Lücken zeigen die Sechsecke, bei einer geplanten Route die Stopps alles Wichtige – Ladestationen erst nah dran
+    drawPoints(z, state.tab !== "gaps" && !(routeOn && (RT.routes.length || RT.loading)));
     if (state.tab === "forecast") drawForecast();
     if (routeOn) drawRoute(); else routeHits = [];
     if (state.station >= 0) { const i = stPoints[state.station][0], [sx, sy] = toScreen(X[i], Y[i]);
@@ -701,13 +784,13 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   }
   // Nahansicht: ein Marker je Ladeeinrichtung (Farbe = Ø Auslastung bzw. Live-Status, Zahl = Ladepunkte bzw. freie)
   const STATION_Z = 30;
-  const LIVE_COL = () => [C.muted, css("--good"), css("--u4"), C.critical];   // unbekannt, frei, belegt, gestört
+  const LIVE_COL = () => [C["st-none"], C["st-free"], C["st-occ"], C["st-down"]];   // unbekannt, frei, belegt, gestört
   function liveOfStation(free, occ, down, n) { return free ? 1 : occ ? 2 : down ? 3 : 0; }
-  function drawStations(vis) {
+  function drawStations() {
     const seen = new Int32Array(NS).fill(-1), cnt = new Uint16Array(NS), sumU = new Float64Array(NS), dcs = new Uint8Array(NS), order = [];
     const free = new Uint16Array(NS), occ = new Uint16Array(NS), down = new Uint16Array(NS), trk = new Uint8Array(NS), cntD = new Uint16Array(NS);
     for (let i = 0; i < N; i++) {
-      if (!mask[i] || !vis[cls[i]]) continue;
+      if (!mask[i]) continue;
       const s = P.station[i];
       if (seen[s] < 0) { const sx = X[i] * view.k + view.tx, sy = Y[i] * view.k + view.ty; if (sx < -20 || sy < -20 || sx > cw + 20 || sy > ch + 20) continue; seen[s] = i; order.push(s); }
       cnt[s]++; if (!noData[i]) { sumU[s] += P.util[i]; cntD[s]++; } if (P.type[i] && P.kw[i] >= 150) dcs[s] = 1;
@@ -726,44 +809,66 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
       const fill = live ? LC[liveOfStation(free[s], occ[s], down[s], cnt[s])] : (cntD[s] ? util(u / UTIL_CAP) : C.muted);
       ctx.beginPath(); ctx.arc(sx, sy, r, 0, 6.2832); ctx.fillStyle = fill; ctx.fill();
       ctx.lineWidth = 2.5; ctx.strokeStyle = dcs[s] ? C.ink : C.surface; ctx.stroke();
-      const label = live ? (free[s] || occ[s] || down[s] ? String(free[s]) : "") : (cnt[s] > 1 ? String(cnt[s]) : "");
-      if (label) { ctx.fillStyle = live || u / UTIL_CAP > 0.45 ? "#fff" : "#1b1b1b"; ctx.fillText(label, sx, sy + 0.5); }
+      const label = live ? (free[s] || occ[s] ? String(free[s]) : down[s] ? "!" : "") : (cnt[s] > 1 ? String(cnt[s]) : "");
+      if (label) { ctx.fillStyle = (live ? !free[s] && !occ[s] : u / UTIL_CAP > 0.45) ? "#fff" : "#12151c"; ctx.fillText(label, sx, sy + 0.5); }
       const key = ((sx / GRID) | 0) * 8192 + ((sy / GRID) | 0); let cell = grid.get(key); if (!cell) grid.set(key, cell = []); cell.push(i);
     }
     ctx.textAlign = "start";
     return order.length;
   }
-  function drawPoints(z) {
-    const { vis, complete, lowest } = visibleClasses();
+  // Übersicht: Ladepunkte zu Kreisen gebündelt. Die Bündel hängen an festen Weltkoordinaten (nicht am Bildschirm),
+  // damit sie beim Verschieben nicht springen, und werden nur bei neuer Zoomstufe oder neuem Filter neu gerechnet.
+  const CLUSTER_PX = 74; let clusterCache = null;
+  const clusterR = n => 12 + Math.min(17, Math.log10(n + 1) * 4.4);
+  function buildClusters() {
+    const lv = Math.floor(Math.log2(view.k) * 2) / 2, sig = `${lv}|${maskSig}`; if (clusterCache?.sig === sig) return clusterCache.list;
+    const k = 2 ** (lv + 0.25), cell = CLUSTER_PX / k, m = new Map();
+    for (let i = 0; i < N; i++) {
+      if (!mask[i]) continue;
+      const key = Math.floor(X[i] / cell) * 1e6 + Math.floor(Y[i] / cell); let c = m.get(key);
+      if (!c) m.set(key, c = { n: 0, x: 0, y: 0, st: [0, 0, 0, 0], u: 0, nu: 0 });
+      c.n++; c.x += X[i]; c.y += Y[i]; c.st[P.now[i]]++; if (!noData[i]) { c.u += P.util[i]; c.nu++; }
+    }
+    // Schwerpunkte benachbarter Zellen können sich berühren → kleinere in größere aufnehmen
+    const list = []; const all = [...m.values()].sort((a, b) => b.n - a.n);
+    for (const c of all) {
+      const cx = c.x / c.n, cy = c.y / c.n, r = clusterR(c.n);
+      const hit = list.find(o => { const d = (r + clusterR(o.n) + 3) / k, dx = o.x / o.n - cx, dy = o.y / o.n - cy; return dx * dx + dy * dy < d * d; });
+      if (hit) { hit.n += c.n; hit.x += c.x; hit.y += c.y; hit.u += c.u; hit.nu += c.nu; c.st.forEach((v, q) => hit.st[q] += v); } else list.push(c);
+    }
+    clusterCache = { sig, list }; return list;
+  }
+  const shortN = n => n < 1000 ? String(n) : n < 10000 ? nf1.format(n / 1000) + "k" : nf0.format(n / 1000) + "k";
+  function drawClusters() {
+    const live = state.color === "live", LC = LIVE_COL(); let shown = 0; clusterHits = [];
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for (const c of [...buildClusters()].reverse()) {
+      const [sx, sy] = toScreen(c.x / c.n, c.y / c.n), r = clusterR(c.n); if (sx < -r || sy < -r || sx > cw + r || sy > ch + r) continue;
+      shown += c.n; clusterHits.push({ x: sx, y: sy, r, c });
+      ctx.beginPath(); ctx.arc(sx, sy + 1.5, r + 1, 0, 6.2832); ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.fill();
+      ctx.beginPath(); ctx.arc(sx, sy, r, 0, 6.2832); ctx.fillStyle = C.surface; ctx.fill();
+      const w = Math.max(3.5, r * 0.22); ctx.lineWidth = w; ctx.lineCap = "butt";
+      if (live) {                                       // Ring: Anteile frei / belegt / gestört an den Ladepunkten mit Live-Daten
+        const tot = c.st[1] + c.st[2] + c.st[3]; let a = -Math.PI / 2;
+        if (!tot) { ctx.beginPath(); ctx.arc(sx, sy, r - w / 2, 0, 6.2832); ctx.strokeStyle = LC[0]; ctx.stroke(); }
+        for (const q of [1, 2, 3]) { if (!c.st[q]) continue; const b = a + c.st[q] / tot * 6.2832; ctx.beginPath(); ctx.arc(sx, sy, r - w / 2, a, b); ctx.strokeStyle = LC[q]; ctx.stroke(); a = b; }
+      } else { ctx.beginPath(); ctx.arc(sx, sy, r - w / 2, 0, 6.2832); ctx.strokeStyle = c.nu ? util(c.u / c.nu / UTIL_CAP) : C["st-none"]; ctx.stroke(); }
+      ctx.fillStyle = C.ink; ctx.font = `700 ${r > 22 ? 12 : r > 16 ? 11 : 10}px ${C.font}`; ctx.fillText(shortN(c.n), sx, sy + 0.5);
+    }
+    ctx.textAlign = "start"; return shown;
+  }
+  function drawPoints(z, overview) {
+    grid = new Map(); clusterHits = [];
     if (z >= STATION_Z && state.tab !== "gaps") {
-      ctx.globalAlpha = ptAlpha; const n = drawStations(vis); ctx.globalAlpha = 1;
-      const low = lowest == null ? "–" : `${BOUNDS[lowest]} kW`;
-      $("status").innerHTML = `<b>${nf0.format(n)}</b> Standorte im Ausschnitt${complete ? "" : ` · nur ab ${low}`}<br>Zahl = ${state.color === "live" ? (isStale() ? `freie Ladepunkte (Stand vor ${ageText()})` : "jetzt freie Ladepunkte") : "Ladepunkte"} · dunkler Rand = Schnelllader · violetter Ring = LKW-Hinweis`;
+      const n = drawStations();
+      $("status").innerHTML = `<b>${nf0.format(n)}</b> Standorte im Ausschnitt<br>Zahl = ${state.color === "live" ? (isStale() ? `freie Ladepunkte (Stand vor ${ageText()}), ! = gestört` : "jetzt freie Ladepunkte, ! = gestört") : "Ladepunkte"} · dunkler Rand = Schnelllader · violetter Ring = LKW-Hinweis`;
       return;
     }
-    const r = Math.max(1.6, Math.min(7.5, 1.5 + Math.log2(Math.max(1, z)) * 0.95)); drawnR = r;
-    const live = state.color === "live";
-    const paths = Array.from({ length: live ? 4 : NB + 1 }, () => new Path2D()); grid = new Map(); let shown = 0;
-    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < N; i++) {
-      if (!mask[i] || !vis[cls[i]] || ((pass === 0) === (cls[i] >= 4))) continue;
-      const sx = X[i] * view.k + view.tx, sy = Y[i] * view.k + view.ty;
-      if (sx < -r || sy < -r || sx > cw + r || sy > ch + r) continue;
-      const p = paths[live ? P.now[i] : (noData[i] ? NB : bucketOf(P.util[i]))];
-      p.moveTo(sx + r, sy); p.arc(sx, sy, r, 0, 6.2832);
-      const key = ((sx / GRID) | 0) * 8192 + ((sy / GRID) | 0); let cell = grid.get(key); if (!cell) grid.set(key, cell = []); cell.push(i);
-      shown++;
-    }
-    ctx.globalAlpha = ptAlpha;
-    // dünner dunkler Rand nur, wenn die Punkte groß genug sind – sonst wirkt die Gesamtansicht unruhig
-    if (r >= 3 && shown < 25000) { ctx.lineWidth = 1.5; ctx.strokeStyle = C["pt-halo"]; paths.forEach(p => ctx.stroke(p)); }
-    const LC = LIVE_COL();
-    paths.forEach((p, b) => { ctx.fillStyle = live ? LC[b] : (b === NB ? C.muted : util((b + 0.5) / NB)); ctx.fill(p); });
-    ctx.globalAlpha = 1;
-    lastShown = shown;
-    const low = lowest == null ? "–" : `${BOUNDS[lowest]} kW`;
-    $("status").innerHTML = complete ? `<b>${nf0.format(shown)}</b> Ladepunkte im Ausschnitt`
-      : `<b>${nf0.format(shown)}</b> Ladepunkte ab <b>${low}</b> · für kleinere Leistungen hineinzoomen`;
+    if (!overview) { $("status").textContent = ""; return; }
+    const shown = drawClusters();
+    $("status").innerHTML = `<b>${nf0.format(shown)}</b> Ladepunkte im Ausschnitt<br>Zahl = Ladepunkte, Ring = ${state.color === "live" ? "Anteile nach Status" : "Ø Auslastung"}${state.tab === "route" || state.tab === "forecast" ? "" : " · Kreis antippen zum Hineinzoomen"}`;
   }
+  const clusterAt = (x, y) => { for (let k = clusterHits.length - 1; k >= 0; k--) { const h = clusterHits[k]; if ((h.x - x) ** 2 + (h.y - y) ** 2 <= (h.r + 3) ** 2) return h.c; } return null; };
   function pick(sx, sy) {
     const gx = (sx / GRID) | 0, gy = (sy / GRID) | 0; let best = -1, bd = (drawnR + 6) ** 2;
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (const i of grid.get((gx + dx) * 8192 + gy + dy) || []) {
@@ -785,10 +890,18 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     shapeCache.set(k, s); return s;
   }
   const occProb = (i, cell) => Math.min(0.97, P.util[i] / 1000 * shape(keyOf[i])[cell]);
-  const availProb = (i, cell) => (1 - occProb(i, cell)) * (1 - P.down[i] / 1000);
+  // Störung: Wer gerade gestört meldet, ist es in den nächsten Stunden vermutlich noch (klingt über ~1 Tag auf den
+  // gemessenen Ausfallanteil ab); wer gerade läuft, fällt kurzfristig kaum aus. hours = Stunden seit dem Datenstand.
+  function downProb(i, hours) {
+    const base = P.down[i] / 1000, w = Math.exp(-Math.max(0, hours) / 24);
+    return P.now[i] === 3 ? base + (1 - base) * w : P.now[i] ? base * (1 - w) : base;
+  }
+  const availProb = (i, cell, hours) => (1 - occProb(i, cell)) * (1 - downProb(i, hours));
+  // Stunden vom Datenstand bis zum nächsten Auftreten von Wochentag/Stunde
+  function hoursTo(cell) { const p = Object.fromEntries(fmtParts.formatToParts(new Date()).map(x => [x.type, x.value])); return (cell - (WDX[p.weekday] * 24 + +p.hour) + 168) % 168 + ageMin() / 60; }
   function forecast() {
     const f = state.fc; if (f.lat == null) return null;
-    const cell = f.wd * 24 + f.h, rad = f.radius, st = new Map();
+    const cell = f.wd * 24 + f.h, hrs = hoursTo(cell), rad = f.radius, st = new Map();
     const dLat = rad / 110.57, dLon = rad / (111.32 * Math.cos(f.lat * Math.PI / 180));
     for (let i = 0; i < N; i++) {
       if (Math.abs(lat[i] - f.lat) > dLat || Math.abs(lon[i] - f.lon) > dLon) continue;
@@ -796,7 +909,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
       if (noData[i] || (cls[i] === UNK ? f.minCls > 0 : cls[i] < f.minCls)) continue;
       const d = km(f.lat, f.lon, lat[i], lon[i]); if (d > rad) continue;
       const s = P.station[i]; let e = st.get(s); if (!e) st.set(s, e = { s, d, pts: [], pNone: 1, exp: 0, maxKw: 0 });
-      const a = availProb(i, cell); e.pts.push(i); e.pNone *= (1 - a); e.exp += a; e.maxKw = Math.max(e.maxKw, P.kw[i]);
+      const a = availProb(i, cell, hrs); e.pts.push(i); e.pNone *= (1 - a); e.exp += a; e.maxKw = Math.max(e.maxKw, P.kw[i]);
     }
     // Ranking: Chance auf freien Platz, abzüglich 1,5 Prozentpunkte je Kilometer Umweg
     const res = [...st.values()].map(e => ({ ...e, p: 1 - e.pNone, score: (1 - e.pNone) * 100 - e.d * 1.5 }));
@@ -863,6 +976,15 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     list.sort((a, b) => a.v - b.v || a.t.fee - b.t.fee);
     return { list, dynamic };
   }
+  // Eigene Ladekarten (nur in diesem Browser gespeichert): günstigster davon gültiger Preis an dieser Säule
+  const myCards = new Set((a => Array.isArray(a) ? a : [])(mem.get("cards", [])).filter(id => TARIFFS.some(t => t.id === id))); let cardsVer = 0;
+  function toggleCard(id) { if (!myCards.delete(id)) myCards.add(id); cardsVer++; mem.set("cards", [...myCards]); }
+  function cardPrice(bname, pc, ids = myCards) {
+    let best = null;
+    for (const t of TARIFFS) { if (!ids.has(t.id)) continue; const r = tariffAt(t, bname, pc); if (r && !r.dynamic && (!best || r.v < best.v)) best = { t, ...r }; }
+    return best;
+  }
+  const cardName = t => t.name.replace(/^EnBW mobility\+ Ladetarif /, "EnBW ").replace(/^MAINGAU Autostrom/, "MAINGAU").replace(/^Tesla Supercharging-Mitgliedschaft$/, "Tesla-Mitgliedschaft");
   function tariffTip(x, adRef) {
     const t = x.t;
     const here = x.own ? `${x.from ? "ab " : ""}${eur(x.v)}/kWh im eigenen Netz`
@@ -898,7 +1020,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   const KM_UNIT = 1 / (40075 * Math.cos(51 * Math.PI / 180));    // Weltkoordinate je km (bei 51° N)
   const SQ3 = Math.sqrt(3);
   let hexCache = null;
-  const HPC = []; for (let i = 0; i < N; i++) if (P.type[i] === 1 && P.kw[i] >= 150) HPC.push(i);
+  const HPC = []; for (let i = 0; i < N; i++) if (P.type[i] === 1 && P.kw[i] >= 150 && !APPROX.has(P.station[i])) HPC.push(i);
   const hpcGrid = new Map(); for (const i of HPC) { const k = `${Math.floor(lat[i] * 4)},${Math.floor(lon[i] * 4)}`; (hpcGrid.get(k) || hpcGrid.set(k, []).get(k)).push(i); }
   function nearestHpc(la, lo) {
     let bd = Infinity;
@@ -931,6 +1053,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     }
     for (let i = 0; i < N; i++) {
       if (!mask[i]) continue;
+      if (X[i] < DE_BOX[0] || X[i] > DE_BOX[2] || Y[i] < DE_BOX[1] || Y[i] > DE_BOX[3]) continue;      // falsche Koordinaten im Register
       const [q, r] = hexKey(X[i], Y[i], s), k = `${q},${r}`; let c = cells.get(k);
       if (!c) { const [cx, cy] = hexCenter(q, r, s); c = { q, r, cx, cy, la: invY(cy), lo: invX(cx), n: 0, u: 0, ses: 0, dist: null }; cells.set(k, c); }
       c.n++; c.ses += P.sessions[i]; if (!noData[i]) { c.u += P.util[i]; c.nu = (c.nu || 0) + 1; }
@@ -989,6 +1112,9 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
         showTip(`<b>${esc(v.road.replace(/^A/, "A "))} · ${esc(v.what)}</b><br>${esc(v.title)}${v.dir ? "<br>Richtung " + esc(v.dir.replace(/^.*->\s*/, "")) : ""}${v.cause ? "<br>" + esc(v.cause) : ""}${v.delay ? `<br>≈ +${durText(v.delay)}${v.guessed ? " (geschätzt)" : ""}` : ""}`, x, y); return; }
       if (h) { canvas.style.cursor = "pointer"; showTip(`<b>${esc(stTitle(h.s))}</b><br>${esc(D.brands[ST.brand[h.s]])}<br>${esc(stationSummary(h.s).mix)}`, x, y); return; } }
     if (state.tab === "gaps") { const c = hexAt(x, y); if (c) { canvas.style.cursor = "pointer"; showTip(hexTip(c), x, y); return; } }
+    const cl = clusterAt(x, y);
+    if (cl) { const [no, fr, oc, dn] = cl.st, tot = fr + oc + dn; canvas.style.cursor = "pointer";
+      showTip(`<b>${nf0.format(cl.n)} Ladepunkte</b>${tot ? `<br>${nf0.format(fr / tot * 100)} % frei · ${nf0.format(oc / tot * 100)} % belegt · ${nf0.format(dn / tot * 100)} % gestört${no ? `<br>${nf0.format(no)} ohne Live-Daten` : ""}` : "<br>ohne Live-Daten"}${cl.nu ? `<br>Ø ${nf1.format(cl.u / cl.nu / 10)} % belegt` : ""}`, x, y); return; }
     const i = pick(x, y);
     if (i < 0) { tip.hidden = true; canvas.style.cursor = state.tab === "forecast" || (state.tab === "route" && (!RT.from || !RT.to)) ? "crosshair" : ""; return; }
     canvas.style.cursor = "pointer";
@@ -1013,6 +1139,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
       const wx = (x - view.tx) / view.k, wy = (y - view.ty) / view.k;
       state.fc.lat = invY(wy); state.fc.lon = invX(wx); renderPane(); drawMap(); return;
     }
+    const cl = clusterAt(x, y); if (cl) { flyTo(cl.x / cl.n, cl.y / cl.n, Math.min(STATION_Z * 1.4, view.k / view.k0 * 3)); return; }
     const i = pick(x, y);
     if (i >= 0) { openStation(P.station[i]); return; }
     if (state.tab === "gaps") { const c = hexAt(x, y); if (c) { flyTo(c.cx, c.cy, Math.max(view.k / view.k0, 8)); return; } }
@@ -1066,6 +1193,22 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     }
   }
 
+  // ================================================================== Favoriten
+  // Gemerkt wird die Position (nicht die laufende Nummer, die sich mit jedem Datenstand ändern kann)
+  const posKey = i => `${P.lat[i]},${P.lon[i]}`, stByPos = new Map(); for (let i = N - 1; i >= 0; i--) stByPos.set(posKey(i), P.station[i]);
+  let favs = mem.get("favs", []); if (!Array.isArray(favs)) favs = []; favs = favs.filter(f => f && typeof f.k === "string" && typeof f.n === "string").slice(0, 50);
+  const favOf = s => favs.findIndex(f => stByPos.get(f.k) === s);
+  function toggleFav(s) { const i = favOf(s); if (i >= 0) favs.splice(i, 1); else favs.unshift({ k: posKey(stPoints[s][0]), n: stTitle(s) }); mem.set("favs", favs); if (state.tab === "overview") renderPane(); }
+  const ICON_STAR = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.4l-5.6 3 1.1-6.3L3 9.7l6.2-.9z"/></svg>';
+  function favSection() {
+    if (!favs.length) return "";
+    const rows = favs.map((f, n) => { const s = stByPos.get(f.k), pts = s === undefined ? [] : stPoints[s];
+      const free = pts.filter(i => P.now[i] === 1).length, live = pts.filter(i => P.now[i]).length, down = pts.filter(i => P.now[i] === 3).length;
+      const st = s === undefined ? badge("", "nicht mehr im Register") : !live ? badge("", "ohne Live-Daten") : badge(free ? "good" : down === live ? "bad" : "warn", down === live ? "gestört" : `${free} von ${pts.length} frei`);
+      return `<div class="favrow"><button type="button" class="t"${s === undefined ? " disabled" : ` data-st="${s}"`}><b>${esc(s === undefined ? f.n : stTitle(s))}</b><span>${s === undefined ? "" : esc(D.brands[ST.brand[s]])}</span></button>${st}<button type="button" class="xbtn" data-unfav="${n}" aria-label="Favorit entfernen">×</button></div>`; }).join("");
+    return `<div class="sect"><div class="sect-h"><h3>Favoriten</h3><span class="hint">${isStale() ? `Stand vor ${ageText()}` : "jetzt"}</span></div>${rows}</div>`;
+  }
+
   // ================================================================== Dock: Inhalte
   function stationSummary(s) {
     const pts = stPoints[s], groups = new Map();
@@ -1099,6 +1242,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     const k = (l, v, d, wide) => `<div class="kpi${wide ? " wide" : ""}"><span class="k">${l}</span><span class="v">${v}</span><span class="d">${d}</span></div>`;
     return `<div><h2>Überblick</h2><p class="lead">${state.region >= 0 ? esc(D.regions[state.region]) : "Ganz Deutschland"}${state.brand >= 0 ? " · " + esc(D.brands[state.brand]) : ""} · ${spanText()} gemessen</p></div>
       ${staleNote()}
+      ${favSection()}
       <div class="kpis">
         ${k("Ladepunkte", nf0.format(nSel), `an ${nf0.format(nSt)} Standorten`)}
         ${nowLive ? k(isStale() ? "Zuletzt frei" : "Jetzt frei", nf0.format(nowFree / nowLive * 100) + " %", isStale() ? `Stand vor ${ageText()}` : `von ${nf0.format(nowLive)} mit Live-Status`) : k("Gleichstrom (DC)", nf0.format(dc / n * 100) + " %", `${nf0.format(dc)} Ladepunkte`)}
@@ -1155,7 +1299,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   function paneGaps() {
     const h = buildHexes(), g = state.gaps;
     const hot = h.list.filter(c => (c.nu || 0) >= 4).sort((a, b) => b.u / b.nu - a.u / a.nu).slice(0, 6);
-    const far = [...h.list].sort((a, b) => b.dist - a.dist).slice(0, 6);
+    const far = h.list.filter(c => Number.isFinite(c.dist)).sort((a, b) => b.dist - a.dist).slice(0, 6);
     const noHpc = h.list.filter(c => c.dist > 15).length;
     const row = (c, n, val, sub) => `<div class="row" data-hex="${c.q},${c.r}" tabindex="0"><span class="rk">${n + 1}</span><span class="t">${esc(nearestTown(c.la, c.lo) || "Feld")}</span><span class="u">${val}</span><span class="s">${sub}</span><span></span></div>`;
     return `<div><h2>Versorgungslücken</h2><p class="lead">Deutschland im Sechseck-Raster: Wo ist viel los, und wo fehlen Schnelllader?</p></div>
@@ -1197,6 +1341,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   $("pane").addEventListener("click", e => {
     const t = e.target.closest("button, .row"); if (!t) return;
     if (state.tab === "route" && routeClick(t)) return;
+    if (t.dataset.unfav) { favs.splice(+t.dataset.unfav, 1); mem.set("favs", favs); renderPane(); if (state.station >= 0) renderDetail(); return; }
     if (t.dataset.st) { openStation(+t.dataset.st, true); return; }
     if (t.dataset.hex) { const [q, r] = t.dataset.hex.split(",").map(Number), c = hexCache.list.find(c => c.q === q && c.r === r); if (c) flyTo(c.cx, c.cy, Math.max(view.k / view.k0, 9)); return; }
     if (t.dataset.brand) { state.brand = state.brand === +t.dataset.brand ? -1 : +t.dataset.brand; applyFilters(); return; }
@@ -1210,7 +1355,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   });
   $("pane").addEventListener("change", e => {
     if (state.tab !== "route") return;
-    if (e.target.id === "rtDep") routeInput(e);
+    if (e.target.id === "rtDep" || e.target.dataset.card) routeInput(e);
     if (e.target.id === "rtModel") {
       const m = MODELS.find(x => x.id === e.target.value);
       if (m) Object.assign(RT.car, { model: m.id, preset: "", s: m.s, bat: m.bat, cons: m.cons, kw: m.kw, plug: m.plug || "ccs" });
@@ -1238,7 +1383,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     const est = esc(D.estimate?.text || "");
     let html = "";
     if (anyLive) html += `<div class="sect"><div class="sect-h"><h3>Jetzt</h3><span class="hint">${esc(liveTime())}</span></div>
-      <div class="badges"><span class="badge"><i style="background:var(--good)"></i>${nFree} frei</span><span class="badge"><i style="background:var(--u4)"></i>${nOcc} belegt</span>${nDown ? `<span class="badge"><i style="background:var(--critical)"></i>${nDown} gestört</span>` : ""}${pts.length - nFree - nOcc - nDown ? `<span class="badge"><i style="background:var(--muted)"></i>${pts.length - nFree - nOcc - nDown} ohne Live-Daten</span>` : ""}</div></div>`;
+      <div class="badges"><span class="badge"><i style="background:var(--st-free)"></i>${nFree} frei</span><span class="badge"><i style="background:var(--st-occ)"></i>${nOcc} belegt</span>${nDown ? `<span class="badge"><i style="background:var(--st-down)"></i>${nDown} gestört</span>` : ""}${pts.length - nFree - nOcc - nDown ? `<span class="badge"><i style="background:var(--st-none)"></i>${pts.length - nFree - nOcc - nDown} ohne Live-Daten</span>` : ""}</div></div>`;
     const avgDc = avg(dc), avgAc = avg(ac);
     if (avgDc != null || avgAc != null || reasons.length) html += `<div class="sect"><div class="sect-h"><h3>Ladevorgänge</h3><span class="hint pricetip" tabindex="0" data-tip="${est}" style="cursor:help;text-decoration:underline dotted">geschätzt ⓘ</span></div>
       <div class="kpis">${avgDc != null ? `<div class="kpi"><span class="k">Ø Lademenge DC</span><span class="v">≈ ${nf0.format(avgDc)} kWh</span><span class="d">je Ladevorgang</span></div>` : ""}
@@ -1262,14 +1407,16 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
       const adLow = info.live ?? (info.ad && !info.ad.dynamic ? (Array.isArray(info.ad.v) ? info.ad.v[0] : info.ad.v) : null);
       const adhocWins = best && adLow != null && adLow <= best.v;
       const aboTip = best ? tariffTip(best, adRef) : info.dynamic.length ? tariffTip({ t: info.dynamic[0], v: 0, own: true }, null).replace(/Preis hier:[^<]*/, "Preis hier: dynamisch, in der App") : "Kein recherchierter Tarif gilt an dieser Säule.";
+      const mine = myCards.size ? cardPrice(brandOfStation(s), pc) : null;
+      const mineTxt = !myCards.size ? "" : `<span class="mine">${mine && (adLow == null || mine.v < adLow) ? `Mit deiner Karte: <b>${mine.upTo ? "höchstens " : mine.from ? "ab " : ""}${eur(mine.v)}</b> (${esc(cardName(mine.t))})` : adLow != null ? `Für dich am günstigsten: <b>Ad-hoc</b>${mine ? "" : " – deine Karten haben hier keinen festen Preis"}` : "Deine Karten haben hier keinen festen Preis."}</span>`;
       return `<div class="price">
           <span class="pcl">${esc(TF.classes[pc])}</span>
           <span class="pcell pricetip" tabindex="0" data-tip="${esc(adTip)}"><span class="k">Ad-hoc</span><span class="v">${adhocText(info)}</span>${info.live != null ? '<span class="live">Betreiberpreis</span>' : ""}</span>
           <span class="pcell pricetip best" tabindex="0" data-tip="${esc(aboTip)}"><span class="k">Günstigstes Abo</span><span class="v">${aboTxt}</span><span class="tn">${best ? esc(best.t.name) : info.dynamic.length ? esc(info.dynamic[0].name) : ""}</span>${adhocWins ? '<span class="live" style="color:var(--ink-2)">Ad-hoc ist hier günstiger</span>' : ""}</span>
-          ${more.length ? `<span class="more">${more.map(x => `<span class="mchip pricetip" tabindex="0" data-tip="${esc(tariffTip(x, adRef))}">${esc(x.t.name.replace(/^EnBW mobility\+ /, "EnBW "))} ${x.upTo ? "≤ " : ""}${eur(x.v)}</span>`).join("")}</span>` : ""}
+          ${more.length ? `<span class="more">${more.map(x => `<span class="mchip pricetip" tabindex="0" data-tip="${esc(tariffTip(x, adRef))}">${esc(x.t.name.replace(/^EnBW mobility\+ /, "EnBW "))} ${x.upTo ? "≤ " : ""}${eur(x.v)}</span>`).join("")}</span>` : ""}${mineTxt}
         </div>`;
     }).join("");
-    return `<div class="sect"><div class="sect-h"><h3>Preise je kWh</h3><span class="hint">Maus über Preis = Konditionen</span></div>${rows}
+    return `<div class="sect"><div class="sect-h"><h3>Preise je kWh</h3><span class="hint">Preis antippen = Konditionen</span></div>${rows}
       <p class="hint">${anyLive ? "Ad-hoc-Preise aus den AFIR-Daten der Betreiber, wo vorhanden; sonst recherchiert. " : `Recherchierte Preise, Stand ${new Date(TF.stand).toLocaleDateString("de-DE")}. `}Verbindlich ist der Preis an der Säule bzw. in der App.</p></div>`;
   }
 
@@ -1295,12 +1442,15 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     for (let h = 0; h < 24; h += 6) heat += `<text x="${Lx + h * cw2}" y="${7 * chh + 12}" style="font-size:8.5px">${h} Uhr</text>`;
     heat += `<text x="${Lx + 24 * cw2}" y="${7 * chh + 12}" text-anchor="end" style="font-size:8.5px">dunkel = ca. ${nf0.format(pmax * 100)} % belegt</text>`;
     heat += `</svg>`;
-    let pNone = 1; for (const i of pts) pNone *= 1 - availProb(i, cell);
-    el.innerHTML = `<div class="head"><div><h2>${esc(stTitle(s))}</h2><p class="hint" style="margin-top:4px">${ST.addr[s] && ST.addr[s] !== stTitle(s) ? esc(ST.addr[s]) + " · " : ""}${esc(D.regions[P.region[pts[0]]])}</p></div>
-        <button class="iconbtn" id="dClose" aria-label="Details schließen"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    let pNone = 1; const hrs = hoursTo(cell); for (const i of pts) pNone *= 1 - availProb(i, cell, hrs);
+    const keep = el.dataset.s === String(s) ? el.scrollTop : 0; el.dataset.s = s;
+    el.innerHTML = `<button type="button" class="grabber" aria-label="Fenster größer oder kleiner ziehen"></button><div class="head"><div><h2>${esc(stTitle(s))}</h2><p class="hint" style="margin-top:4px">${ST.addr[s] && ST.addr[s] !== stTitle(s) ? esc(ST.addr[s]) + " · " : ""}${esc(D.regions[P.region[pts[0]]])}</p></div>
+        <div class="heads"><button class="iconbtn star${favOf(s) >= 0 ? " on" : ""}" id="dFav" aria-pressed="${favOf(s) >= 0}" title="${favOf(s) >= 0 ? "Aus Favoriten entfernen" : "Als Favorit merken"}" aria-label="${favOf(s) >= 0 ? "Aus Favoriten entfernen" : "Als Favorit merken"}">${ICON_STAR}</button><button class="iconbtn" id="dClose" aria-label="Details schließen"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div>
       <div class="badges"><span class="badge">${esc(D.brands[b])}</span>${D.operators[ST.op[s]] !== D.brands[b] ? `<span class="badge" style="font-weight:500">${esc(D.operators[ST.op[s]])}</span>` : ""}</div>
       <div class="kpis"><div class="kpi"><span class="k">Ø belegt</span><span class="v">${sum.util != null ? nf1.format(sum.util) + " %" : "–"}</span><span class="d">${sum.util != null ? meter(sum.util, 60, util(sum.util / 50)) : "keine Messdaten"}</span></div>
         <div class="kpi"><span class="k">Chance auf freien Platz</span><span class="v">${sum.util == null ? "–" : 1 - pNone >= 0.95 ? "über 95 %" : nf0.format((1 - pNone) * 100) + " %"}</span><span class="d">${WD[f.wd]}, ${f.h} Uhr · Prognose</span></div></div>
+      ${APPROX.has(s) ? `<div class="callout"><span><b>Lage unsicher.</b> Koordinaten und Adresse im Ladesäulenregister widersprechen sich, der Punkt auf der Karte kann falsch liegen. Bitte vor dem Hinfahren in der App des Betreibers nachsehen.</span></div>` : ""}
+      ${pts.every(i => P.now[i] === 3) ? `<div class="callout warn">${ICON_WARN}<span><b>${pts.length > 1 ? "Alle Ladepunkte melden" : "Der Ladepunkt meldet"} eine Störung.</b> Besser eine andere Ladestation ansteuern.</span></div>` : ""}
       ${liveAndTruckSection(s)}
       ${priceSection(s)}
       <div class="sect"><div class="sect-h"><h3>Ladepunkte</h3><span class="hint">${pts.length}</span></div>
@@ -1310,7 +1460,9 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
       <div class="btnrow"><button class="btn primary" id="dRoute">Route hierher</button><button class="btn" id="dZoom">Heranzoomen</button><button class="btn" id="dBrand">${state.brand === b ? "Betreiberfilter aufheben" : "Nur " + esc(D.brands[b])}</button></div>
       <p class="hint">Belegt, gestört und Ladevorgänge: ${SIM ? "simuliert" : "gemessen"} über ${spanText()}. „Chance auf freien Platz“ und „Typische Woche“ sind daraus geschätzt.</p>`;
     el.hidden = false; document.body.classList.add("detail-open");
+    el.scrollTop = keep;
     $("dClose").onclick = closeStation;
+    $("dFav").onclick = () => { toggleFav(s); renderDetail(); $("dFav").focus(); };
     $("dRoute").onclick = () => routeTo(s);
     $("dZoom").onclick = () => { const i = pts[0]; flyTo(X[i], Y[i], Math.max(view.k / view.k0, 200)); };
     $("dBrand").onclick = () => { state.brand = state.brand === b ? -1 : b; applyFilters(); };
@@ -1499,6 +1651,8 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     document.querySelectorAll("#type button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === String(state.type)));
     $("vehicle").value = state.vehicle; $("vehicleChip").classList.toggle("on", state.vehicle !== "all");
     syncRange();
+    const nF = (state.region >= 0) + (state.type !== "all") + (state.pmin > 0 || state.pmax < STEPS) + (state.brand >= 0) + (state.vehicle !== "all");
+    $("filterN").hidden = !nF; $("filterN").textContent = nF; $("filterBtn").setAttribute("aria-label", nF ? `Filter, ${nF} aktiv` : "Filter");
     $("brandChip").innerHTML = state.brand >= 0 ? `<button class="chip on" id="brandX" title="Betreiberfilter entfernen">${esc(D.brands[state.brand])} <span class="x">×</span></button>` : "";
     if (state.brand >= 0) $("brandX").onclick = () => { state.brand = -1; applyFilters(); };
   }
@@ -1513,11 +1667,46 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     });
   }
 
+  $("filterBtn").onclick = () => { const on = document.body.classList.toggle("filters-open"); $("filterBtn").setAttribute("aria-expanded", on); syncTopHeight(); };
+  const syncTopHeight = () => document.documentElement.style.setProperty("--top", ($("topbar").getBoundingClientRect().bottom + 12) + "px");
+  document.addEventListener("pointerdown", e => { if (document.body.classList.contains("filters-open") && !e.target.closest("#topbar")) $("filterBtn").click(); });
+
+  // Handy: Fenster unten in drei Höhen (klein, halb, groß) – ziehen, antippen oder Pfeiltasten
+  const narrow = () => innerWidth <= 820;
+  const sheetSizes = el => { const full = innerHeight - $("topbar").getBoundingClientRect().bottom - 20; return el.id === "dock" ? [86, Math.round(innerHeight * 0.46), full] : [Math.round(innerHeight * 0.34), Math.round(innerHeight * 0.62), full]; };
+  const sheetLevel = { dock: 1, detail: 1 };
+  function setSheet(el, lv) {
+    sheetLevel[el.id] = lv; document.documentElement.style.setProperty(el.id === "dock" ? "--sheet" : "--dsheet", sheetSizes(el)[lv] + "px");
+    if (el.id === "dock") document.body.classList.toggle("dockmin", lv === 0);
+  }
+  let sheetDrag = null;
+  document.addEventListener("pointerdown", e => {
+    const g = e.target.closest?.(".grabber"); if (!g || !narrow()) return;
+    const el = g.closest(".dock, .detail"); sheetDrag = { el, y: e.clientY, h: el.getBoundingClientRect().height, moved: false, last: e.clientY, v: 0 }; g.setPointerCapture(e.pointerId); el.classList.add("dragging");
+  });
+  document.addEventListener("pointermove", e => {
+    if (!sheetDrag) return; const { el } = sheetDrag, z = sheetSizes(el); sheetDrag.v = e.clientY - sheetDrag.last; sheetDrag.last = e.clientY;
+    if (Math.abs(e.clientY - sheetDrag.y) > 4) sheetDrag.moved = true; if (!sheetDrag.moved) return;
+    if (el.id === "dock") document.body.classList.remove("dockmin");
+    document.documentElement.style.setProperty(el.id === "dock" ? "--sheet" : "--dsheet", Math.max(z[0], Math.min(z[2], sheetDrag.h + sheetDrag.y - e.clientY)) + "px");
+  });
+  const endSheet = () => {
+    if (!sheetDrag) return; const { el, moved, v, h, y, last } = sheetDrag; sheetDrag = null; el.classList.remove("dragging");
+    const z = sheetSizes(el), now = h + y - last, lv = sheetLevel[el.id];
+    if (!moved) { setSheet(el, lv === 1 ? 2 : 1); return; }
+    // schneller Wisch → eine Stufe in Wischrichtung, sonst die nächstgelegene Höhe
+    if (Math.abs(v) > 7) { const t = v < 0 ? z.findIndex(q => q > now - 1) : z.findLastIndex(q => q < now + 1); if (el.id === "detail" && v > 0 && t <= 0 && lv === 0) { closeStation(); setSheet(el, 1); return; } setSheet(el, Math.max(0, Math.min(2, t < 0 ? (v < 0 ? 2 : 0) : t))); return; }
+    setSheet(el, z.map((q, i) => [Math.abs(q - now), i]).sort((a, b) => a[0] - b[0])[0][1]);
+  };
+  document.addEventListener("pointerup", endSheet); document.addEventListener("pointercancel", endSheet);
+  document.addEventListener("keydown", e => { const g = e.target.closest?.(".grabber"); if (!g) return; const el = g.closest(".dock, .detail"), d = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : e.key === "Enter" || e.key === " " ? (sheetLevel[el.id] === 2 ? -1 : 1) : 0;
+    if (d) { e.preventDefault(); setSheet(el, Math.max(0, Math.min(2, sheetLevel[el.id] + d))); } });
+
   // Tabs
   $("tabs").addEventListener("click", e => {
     const b = e.target.closest("[data-tab]"); if (!b) return;
     const same = state.tab === b.dataset.tab;
-    if (innerWidth <= 820) { const d = $("dock"); if (same) { d.classList.toggle("min"); document.body.classList.toggle("dockmin", d.classList.contains("min")); return; } d.classList.remove("min"); document.body.classList.remove("dockmin"); }
+    if (narrow()) { if (same) { setSheet($("dock"), sheetLevel.dock ? 0 : 1); return; } if (!sheetLevel.dock) setSheet($("dock"), 1); }
     state.tab = b.dataset.tab;
     document.querySelectorAll("#tabs [data-tab]").forEach(x => x.setAttribute("aria-selected", x === b));
     renderPane(); drawMap();
@@ -1618,6 +1807,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   const PLUG_MIN = 4;          // Minuten zum Anstecken/Freischalten
   const RT = {
     from: null, to: null, routes: [], sel: 0, fixed: [], plans: [], loading: false, error: "", reqId: 0,
+    goal: ["fast", "cheap", "few"].includes(mem.get("goal", "")) ? mem.get("goal", "") : "fast", avoid: "", excl: [],
     depart: null, useWeather: true, useTraffic: true, useHills: true, wxState: "", hillState: "", trafficState: "", trafficAt: 0, trafficRoads: 0,
     car: { preset: "mid", model: "", s: 1, bat: 77, cons: 19, kw: 175, soc: 80, reserve: 10, target: 80, detour: 3, plug: "ccs", minKw: 0 },
   };
@@ -1637,7 +1827,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     const sig = `${RT.car.plug}|${minKw()}`; if (sig === compatSig) return;
     compatSig = sig; compatGrid = new Map(); const mk = minKw(), plugOk = RT.car.plug === "chademo" ? PLUG_CHA : PLUG_CCS;
     for (let i = 0; i < N; i++) {
-      const ok = P.type[i] === 1 && P.kw[i] >= mk && plugOk[P.conn[i]] ? 1 : 0; compat[i] = ok; if (!ok) continue;
+      const ok = P.type[i] === 1 && !APPROX.has(P.station[i]) && P.kw[i] >= mk && plugOk[P.conn[i]] ? 1 : 0; compat[i] = ok; if (!ok) continue;
       const k = Math.floor(lat[i] * 10) * 4000 + Math.floor(lon[i] * 10); let c = compatGrid.get(k); if (!c) compatGrid.set(k, c = []); c.push(i);
     }
   }
@@ -1668,7 +1858,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   }
   async function fetchRoutes() {
     const { from, to } = RT; if (!from || !to) return;
-    const id = ++RT.reqId; Object.assign(RT, { loading: true, error: "", routes: [], plans: [], sel: 0, fixed: [] }); renderRouteResult(); drawMap();
+    const id = ++RT.reqId; Object.assign(RT, { loading: true, error: "", avoid: "", excl: [], routes: [], plans: [], sel: 0, fixed: [] }); renderRouteResult(); drawMap();
     const path = `${from.lon.toFixed(5)},${from.lat.toFixed(5)};${to.lon.toFixed(5)},${to.lat.toFixed(5)}?overview=full&geometries=polyline6&alternatives=3&steps=true`;
     let data = null, err = "";
     for (const base of ROUTERS) {
@@ -1683,7 +1873,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
       } catch (_) { err = "Der Routenservice ist gerade nicht erreichbar. Bitte gleich noch einmal versuchen."; }
     }
     if (id !== RT.reqId) return;
-    RT.loading = false;
+    RT.loading = false; RT.formOpen = !data;
     if (!data) { RT.error = err; renderRouteResult(); drawMap(); return; }
     RT.routes = data.routes.map(prepRoute); RT.fixed = RT.routes.map(() => []);
     // Namen, die die Routen unterscheiden: Straßen, auf denen eine Route deutlich länger fährt als alle anderen
@@ -1691,8 +1881,46 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
       const own = [...r.refs].map(([ref, kmv]) => [ref, kmv - Math.max(0, ...RT.routes.filter(q => q !== r).map(q => q.refs.get(ref) || 0))]).filter(([, d]) => d > 15).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([ref]) => ref);
       r.label = RT.routes.length > 1 && own.length ? own.join(", ") : r.via;
     }
-    planAll(); fitRoute(); renderRouteResult();
+    rememberRoute(); planAll(); RT.sel = bestRoute(); if (narrow() && sheetLevel.dock === 0) setSheet($("dock"), 1); fitRoute(); renderRouteResult(); $("pane").scrollTop = 0;
     fetchWeather(id); fetchTraffic(id); fetchHeights(id);                // laufen parallel nach, danach wird neu geplant
+  }
+
+  // ---------------------------------------------------------------- Sperrungen umfahren (Valhalla von FOSSGIS: kann Straßenstücke ausschließen)
+  const VALHALLA_ROUTE = "https://valhalla1.openstreetmap.de/route", BOX_KM = 0.1, MAX_BOXES = 10;
+  // Sperrungen, die bei Ankunft voraussichtlich noch gelten
+  const closuresOf = r => RT.useTraffic ? (r.incidents || []).filter(x => x.closure && trafficWeight(leadMin() + x.at * r.min / Math.max(1, r.km)) > 0) : [];
+  // Kleine Kästchen auf der gesperrten Strecke; jedes berührte Straßenstück ist damit tabu
+  function closureBoxes(r) {
+    const L = r.sLat.length - 1, ks = new Set();
+    for (const x of closuresOf(r)) for (const f of [0.5, 0.25, 0.75]) { const k = Math.round(x.k0 + (x.k1 - x.k0) * f); if (r.sKm[k] > 1 && r.sKm[L] - r.sKm[k] > 1) ks.add(k); }
+    return [...ks].map(k => { const la = r.sLat[k], lo = r.sLon[k], a = BOX_KM / 110.57, o = BOX_KM / (111.32 * Math.cos(la * Math.PI / 180));
+      return [[lo - o, la - a], [lo + o, la - a], [lo + o, la + a], [lo - o, la + a], [lo - o, la - a]].map(p => p.map(v => +v.toFixed(6))); });
+  }
+  // Antwort von Valhalla in die Form bringen, die prepRoute von OSRM kennt
+  function fromValhalla(trip) {
+    const leg = trip.legs[0], steps = (leg.maneuvers || []).map(m => ({ ref: (m.street_names || []).join("; "), distance: (m.length || 0) * 1000 }));
+    return { geometry: leg.shape, distance: trip.summary.length * 1000, duration: trip.summary.time, legs: [{ summary: "", steps }] };
+  }
+  async function valhalla(boxes) {
+    const { from, to } = RT, ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 20000);
+    try {
+      const q = { locations: [from, to].map(p => ({ lat: +p.lat.toFixed(5), lon: +p.lon.toFixed(5) })), costing: "auto", units: "kilometers", language: "de-DE" }; if (boxes.length) q.exclude_polygons = boxes;
+      const res = await fetch(VALHALLA_ROUTE, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(q), signal: ctl.signal });
+      if (!res.ok) throw new Error(String(res.status)); const j = await res.json(); if (!j.trip?.legs?.length) throw new Error("leer"); return j.trip;
+    } finally { clearTimeout(tm); }
+  }
+  async function avoidClosures() {
+    const r = RT.routes[RT.sel], id = RT.reqId; if (!r || RT.avoid === "loading") return;
+    const boxes = [...closureBoxes(r), ...RT.excl].slice(0, MAX_BOXES); if (!boxes.length) { RT.avoid = "error"; renderRouteResultKeepOpen(); return; }
+    RT.avoid = "loading"; renderRouteResultKeepOpen();
+    try {
+      // Beide Router schätzen Fahrzeiten etwas anders: Vergleichsroute ohne Ausschluss mitholen und darauf eichen
+      const [det, ref] = await Promise.all([valhalla(boxes), valhalla([]).catch(() => null)]); if (id !== RT.reqId) return;
+      const nr = prepRoute(fromValhalla(det)), f = ref ? Math.min(...RT.routes.map(q => q.min)) / (ref.summary.time / 60) : 1; nr.min *= Math.max(0.75, Math.min(1.3, f));
+      nr.via = nr.label = [...nr.refs].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([x]) => x).join(", "); nr.detourOf = true;
+      RT.excl = boxes; RT.avoid = ""; RT.routes.push(nr); RT.fixed.push([]); RT.sel = RT.routes.length - 1;
+      planAll(); fitRoute(); renderRouteResult(); fetchWeather(id); fetchTraffic(id); fetchHeights(id);
+    } catch (_) { if (id !== RT.reqId) return; RT.avoid = "error"; renderRouteResultKeepOpen(); }
   }
 
   // ---------------------------------------------------------------- Korridor: Ladestationen entlang der Route
@@ -1720,10 +1948,16 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     cands.sort((a, b) => a.at - b.at);
     r.cSig = sig; r.cands = cands; return cands;
   }
+  const cellCache = new Map();                              // Stunde → Wochentag × Stunde (Datumsformatierung ist teuer)
+  function cellAt(ms) {
+    const h = Math.floor(ms / 3600000); let c = cellCache.get(h);
+    if (c === undefined) { const p = Object.fromEntries(fmtParts.formatToParts(new Date(ms)).map(x => [x.type, x.value])); cellCache.set(h, c = WDX[p.weekday] * 24 + +p.hour); }
+    return c;
+  }
   // Chance auf mindestens einen freien Platz bei Ankunft: kurzfristig Live-Status, später die Prognose
   function availability(e, etaMs) {
-    const p = Object.fromEntries(fmtParts.formatToParts(new Date(etaMs)).map(x => [x.type, x.value])), cell = WDX[p.weekday] * 24 + +p.hour;
-    let fc = null; if (e.withData.length) { let none = 1; for (const i of e.withData) none *= 1 - availProb(i, cell); fc = 1 - none; }
+    const cell = cellAt(etaMs), hrs = (etaMs - W1 * 1000) / 3600000;
+    let fc = null; if (e.withData.length) { let none = 1; for (const i of e.withData) none *= 1 - availProb(i, cell, hrs); fc = 1 - none; }
     const live = e.free + e.occ + e.down > 0 ? (e.free ? 0.95 : e.occ ? 0.3 : 0.05) : null;
     const w = Math.max(0, Math.min(1, 1 - (etaMs - W1 * 1000) / 5400000));        // Live-Status zählt ~90 min ab Datenstand
     const v = live != null && fc != null ? w * live + (1 - w) * fc : live ?? fc;
@@ -1781,8 +2015,26 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   }
 
   // ---------------------------------------------------------------- Ladestopps planen
-  function planRoute(r, fixed) {
-    const car = RT.car, B = car.bat, c = car.cons / 100, res = car.reserve / 100, tgt = Math.max(res + 0.1, car.target / 100);
+  // Gewichte, nach denen der nächste Stopp gewählt wird: Fortschritt, freier Platz, Ladeleistung, Umweg, Preis; full: höher laden
+  const BASE_W = { prog: 0.4, av: 0.3, pow: 0.3, off: 0.12, price: 0.08 };
+  const VARIANTS = [{}, { prog: 0.7, pow: 0.2 }, { prog: 0.15, pow: 0.45 }, { price: 0.6 }, { price: 1.2, prog: 0.25 }, { price: 1.2, prog: 0.6 }, { prog: 1, full: 1 }, { prog: 0.7, price: 0.6, full: 1 }].map(v => ({ ...BASE_W, ...v }));
+  const GOALS = { fast: ["schnell", "Kürzeste Reisezeit inklusive Laden"], cheap: ["günstig", "Niedrigste Ladekosten; eine Stunde mehr darf 5 € sparen"], few: ["wenige Stopps", "Möglichst selten halten; lädt dafür bei Bedarf bis 95 %"] };
+  const WAIT_MIN = 20, HOUR_EUR = 5, GUESS_KWH = 0.79;       // Annahmen: Wartezeit falls belegt, Wert einer Stunde, Preis falls unbekannt
+  // Bewertung eines ganzen Plans (kleiner = besser); Stopps mit unsicherem Platz zählen als erwartete Wartezeit
+  function planValue(p) {
+    if (p.gap) return 1e9 - p.gap.to;
+    const t = p.total + p.stops.reduce((a, s) => a + (1 - (s.av?.p ?? 0.55)) * WAIT_MIN + (s.forced ? 60 : 0), 0);
+    if (RT.goal === "cheap") return p.stops.reduce((a, s) => a + (s.price?.cost ?? s.kwh * GUESS_KWH), 0) + t / 60 * HOUR_EUR;
+    return RT.goal === "few" ? p.stops.length * 1e4 + t : t;
+  }
+  function bestPlan(r, fixed) {
+    let best = null, bv = Infinity;
+    for (const w of VARIANTS) { if (w.full && RT.goal !== "few") continue; const p = planRoute(r, fixed, w), v = planValue(p); if (v < bv - 1e-6) { bv = v; best = p; } }
+    best.value = bv; return best;
+  }
+  const bestRoute = () => RT.plans.reduce((a, p, k) => p.value < RT.plans[a].value - 1e-6 ? k : a, 0);
+  function planRoute(r, fixed, w = BASE_W) {
+    const car = RT.car, B = car.bat, c = car.cons / 100, res = car.reserve / 100, tgt = Math.max(res + 0.1, w.full ? Math.max(0.95, car.target / 100) : car.target / 100);
     const cands = corridor(r), L = r.km, t0 = departMs(), jam = { v: 0, by: new Map() };
     const use = (a, b) => c * (effAt(r, b) - effAt(r, a)) / B;                 // Akkuanteil für km a → b (mit Wetter und Steigung)
     const offMin = e => e.off * DETOUR / DETOUR_KMH * 60, offUse = e => e.off * DETOUR * c * factorAt(r, e.at) / B;
@@ -1796,9 +2048,9 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
         const arr = Math.min(1, soc - use(pos, e.at) - offUse(e)); if (arr < res - 1e-9) continue;
         const eta = t0 + (t + travel(r, pos, e.at, t) + offMin(e)) * 60000, av = availability(e, eta);
         const progress = (e.at - pos) / Math.max(1, reach - pos), pow = Math.min(e.kw, car.kw) / car.kw;
-        if (e.ppk === undefined) e.ppk = stopPrice(e, 0).perKwh;               // Preis je kWh (Ad-hoc), falls bekannt
+        if (e.ppkVer !== cardsVer) { e.ppk = stopPrice(e, 0).perKwh; e.ppkVer = cardsVer; }   // Preis je kWh (eigene Karte oder Ad-hoc), falls bekannt
         const pricey = e.ppk == null ? 0.3 : Math.max(0, Math.min(1, (e.ppk - 0.45) / 0.45));
-        opts.push({ e, arr, eta, av, score: 0.4 * progress + 0.3 * (av.p ?? 0.55) + 0.3 * pow + 0.05 * Math.min(1, e.pts.length / 6) - 0.12 * e.off / Math.max(0.5, car.detour) - 0.08 * pricey });
+        opts.push({ e, arr, eta, av, score: w.prog * progress + w.av * (av.p ?? 0.55) + w.pow * pow + 0.05 * Math.min(1, e.pts.length / 6) - w.off * e.off / Math.max(0.5, car.detour) - w.price * pricey });
       }
       opts.sort((a, b) => b.score - a.score);
       let pick = null, forced = false;
@@ -1830,13 +2082,23 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   // Ladezeit entlang der Ladekurve des Autos, begrenzt durch die Säule, plus Anstecken/Freischalten
   const chargeMinutes = (a, b, B, stationKw) => chargeCore(a, b, B, RT.car.kw, RT.car.s || 1, stationKw) + PLUG_MIN;
   const tenToEighty = () => chargeCore(0.1, 0.8, RT.car.bat, RT.car.kw, RT.car.s || 1, 1e9);   // reine Ladezeit, ohne Anstecken
-  function stopPrice(e, kwh) {
-    const best = e.pts.reduce((a, i) => P.kw[i] > P.kw[a] ? i : a, e.pts[0]), info = priceInfo(e.s, priceClass(best));
+  function stopPrice(e, kwh, cards = myCards) {
+    const best = e.pts.reduce((a, i) => P.kw[i] > P.kw[a] ? i : a, e.pts[0]), pc = priceClass(best), info = priceInfo(e.s, pc);
     const v = info.live ?? (info.ad && !info.ad.dynamic ? (Array.isArray(info.ad.v) ? info.ad.v[0] : info.ad.v) : null);
-    const text = v != null ? `${eur(v)}/kWh${info.live != null && info.liveMin ? ` + ${eur(info.liveMin)}/Min.${info.liveFrom ? ` ab ${info.liveFrom}. Min.` : ""}` : ""}` : info.ad?.dynamic ? "Preis in der App" : "Preis unbekannt";
+    const c = cards.size ? cardPrice(brandOfStation(e.s), pc, cards) : null;
+    if (c && (v == null || c.v < v)) return { text: `${c.upTo ? "höchstens " : c.from ? "ab " : ""}${eur(c.v)}/kWh mit ${cardName(c.t)}`, perKwh: c.v, cost: c.v * kwh, card: c.t };
+    const text = v != null ? `${eur(v)}/kWh${info.live != null && info.liveMin ? ` + ${eur(info.liveMin)}/Min.${info.liveFrom ? ` ab ${info.liveFrom}. Min.` : ""}` : ""}${cards.size ? " ad hoc" : ""}` : info.ad?.dynamic ? "Preis in der App" : "Preis unbekannt";
     return { text, perKwh: v, cost: v != null ? v * kwh : null };
   }
-  function planAll() { RT.routes.forEach(buildEnergy); RT.plans = RT.routes.map((r, k) => planRoute(r, RT.fixed[k] || [])); }
+  // Lohnt sich für genau diese Fahrt ein weiterer Tarif? Ersparnis nach Abzug einer Monatsgebühr
+  function cardTip(p) {
+    if (!p.costAll || !p.stops.length) return null; let best = null;
+    for (const t of TARIFFS) { if (myCards.has(t.id)) continue; const ids = new Set([...myCards, t.id]);
+      const c = p.stops.reduce((a, st) => a + (stopPrice(st.e, st.kwh, ids).cost ?? 0), 0), save = p.cost - c - t.fee;
+      if (save >= 3 && (!best || save > best.save)) best = { t, save }; }
+    return best;
+  }
+  function planAll() { RT.routes.forEach(buildEnergy); RT.plans = RT.routes.map((r, k) => bestPlan(r, RT.fixed[k] || [])); }
   function fitRoute() {
     const r = RT.routes[RT.sel]; if (!r) return;
     let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
@@ -2075,6 +2337,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   function shareUrl() {
     const c = RT.car, q = new URLSearchParams({ von: `${RT.from.name}|${RT.from.lat.toFixed(4)}|${RT.from.lon.toFixed(4)}`, nach: `${RT.to.name}|${RT.to.lat.toFixed(4)}|${RT.to.lon.toFixed(4)}`,
       auto: [c.bat, c.cons, c.kw, c.soc, c.reserve, c.target, c.detour, c.plug, c.minKw, c.preset, c.model, c.s].join("|") });
+    if (RT.goal !== "fast") q.set("ziel", RT.goal);
     if (RT.depart && RT.depart > Date.now()) q.set("ab", String(Math.round(RT.depart / 60000)));
     return `${location.origin}${location.pathname}#route&${q}`;
   }
@@ -2104,6 +2367,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     const from = place(q.get("von")), to = place(q.get("nach")); if (!from || !to) return false;
     const a = (q.get("auto") || "").split("|"), k = ["bat", "cons", "kw", "soc", "reserve", "target", "detour", "plug", "minKw", "preset", "model", "s"];
     if (a.length >= 8) applyCar(Object.fromEntries(k.map((x, i) => [x, a[i]])));
+    if (GOALS[q.get("ziel")]) RT.goal = q.get("ziel"); else RT.goal = "fast";
     const ab = +q.get("ab"); if (ab) RT.depart = ab * 60000 > Date.now() ? ab * 60000 : null;
     history.replaceState(null, "", location.pathname + location.search);   // Orte nicht in der Adresszeile stehen lassen
     RT.from = from; RT.to = to;
@@ -2115,7 +2379,10 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   function paneRoute() {
     const c = RT.car, mk = minKw();
     const slider = (id, label, out, min, max, step, v) => `<div class="field"><label for="${id}">${label} <output id="${id}O">${out}</output></label><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${v}"></div>`;
-    return `<div><h2>Route & Ladestopps</h2><p class="lead">Schnellste Route mit passenden Schnellladern direkt an der Strecke – bevorzugt dort, wo bei Ankunft wahrscheinlich ein Platz frei ist.</p></div>
+    return `<div><h2>Route & Ladestopps</h2><p class="lead" id="rtLead">Route mit passenden Schnellladern direkt an der Strecke – bevorzugt dort, wo bei Ankunft wahrscheinlich ein Platz frei ist.</p></div>
+      <div id="rtBar"></div>
+      <div class="field" id="rtGoal">${goalHtml()}</div>
+      <div id="rtForm">
       <div class="places">
         <div class="place"><span class="pin a" aria-hidden="true"></span><input id="rtFrom" type="search" autocomplete="off" placeholder="Start: Ort oder Adresse" aria-label="Start" value="${esc(RT.from?.name || "")}">
           <button type="button" class="in-btn" id="rtLoc" title="Meinen Standort verwenden" aria-label="Meinen Standort als Start verwenden"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
@@ -2141,9 +2408,35 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
         ${slider("rtRes", "Ankunft am Ladepunkt mit mindestens", `${c.reserve} %`, 5, 30, 5, c.reserve)}
         ${slider("rtTgt", "Laden bis", `${c.target} %`, 50, 100, 5, c.target)}
       </div></details>
+      <details class="more" id="rtCards"${RT.cardsOpen ? " open" : ""}><summary>${cardsSummary()}</summary><div class="cards">${TARIFFS.map(t => `<label><input type="checkbox" data-card="${esc(t.id)}"${myCards.has(t.id) ? " checked" : ""}><span>${esc(cardName(t))}</span><span class="f">${t.fee ? eur(t.fee) + "/Monat" : "ohne Gebühr"}</span></label>`).join("")}
+        <p class="hint">Angehakte Karten und Abos gelten für alle Preise: Jeder Stopp rechnet mit dem günstigsten davon oder dem Ad-hoc-Preis. Die Auswahl bleibt in diesem Browser.</p></div></details>
+      </div>
       <div id="rtResult" style="display:grid;gap:12px"></div>
       <p class="hint">Passend heißt: Gleichstrom (DC), Stecker ${c.plug === "chademo" ? `CHAdeMO (höchstens ${CHADEMO_KW} kW)` : `CCS, Ladesäule ab ${mk} kW`}. Start und Ziel werden zur Suche an Photon (komoot) und zur Routenberechnung an einen OSRM-Server (OpenStreetMap) übertragen, Punkte der Strecke an Open-Meteo (Wetter) und FOSSGIS (Höhen).</p>`;
   }
+  // Nach der Berechnung schrumpft das Formular auf eine Zeile, damit das Ergebnis oben steht
+  function syncTrip() {
+    const bar = $("rtBar"), form = $("rtForm"); if (!bar || !form) return;
+    const done = RT.routes.length > 0 && RT.from && RT.to, c = RT.car; form.hidden = !!done && !RT.formOpen; $("rtLead").hidden = !!done;
+    if (!done) { bar.innerHTML = ""; return; }
+    const car = MODELS.find(m => m.id === c.model)?.name || CARS.find(m => m.id === c.preset)?.name || `${c.bat} kWh`;
+    bar.innerHTML = `<div class="tripbar"><span class="t">${esc(RT.from.name)} → ${esc(RT.to.name)}</span><span class="s">${esc(car)} · ${c.soc} % · ${RT.depart && RT.depart > Date.now() ? "ab " + timeText(RT.depart) : "ab jetzt"}</span>
+      <span class="btnrow"><button type="button" class="btn" id="rtEdit" aria-expanded="${!!RT.formOpen}">${RT.formOpen ? "Einklappen" : "Ändern"}</button></span></div>`;
+  }
+  // Zuletzt geplante Routen (nur in diesem Browser). "Mein Standort" wird nicht gemerkt – der Ort wäre später falsch.
+  const goodPlace = p => p && typeof p.name === "string" && Number.isFinite(p.lat) && Number.isFinite(p.lon);
+  const recentRoutes = () => { const a = mem.get("routes", []); return (Array.isArray(a) ? a : []).filter(r => r && goodPlace(r.from) && goodPlace(r.to)).slice(0, 5); };
+  function rememberRoute() {
+    const { from, to } = RT; if (!from || !to || [from, to].some(p => p.name === "Mein Standort")) return;
+    const key = r => `${r.from.name}|${r.to.name}`, cur = { from: { name: from.name, lat: from.lat, lon: from.lon }, to: { name: to.name, lat: to.lat, lon: to.lon } };
+    mem.set("routes", [cur, ...recentRoutes().filter(r => key(r) !== key(cur))].slice(0, 5));
+  }
+  function recentHtml() {
+    const a = RT.from || RT.to ? [] : recentRoutes(); if (!a.length) return "";
+    return `<div class="sect"><div class="sect-h"><h3>Zuletzt geplant</h3><button type="button" class="btn" id="rtForget" style="padding:3px 9px;font-size:12px">Verlauf löschen</button></div>${a.map((r, n) => `<div class="favrow" style="grid-template-columns:minmax(0,1fr)"><button type="button" class="t" data-recent="${n}"><b>${esc(r.from.name)} → ${esc(r.to.name)}</b></button></div>`).join("")}</div>`;
+  }
+  const goalHtml = () => `<span class="lab">Ziel der Planung</span><div class="chips">${Object.entries(GOALS).map(([k, [l, d]]) => `<button type="button" class="chip${RT.goal === k ? " on" : ""}" data-goal="${k}" aria-pressed="${RT.goal === k}" title="${d}">${l}</button>`).join("")}</div>`;
+  const cardsSummary = () => `Meine Ladekarten${myCards.size ? ` · ${myCards.size} ausgewählt` : " auswählen"}`;
   const kwText = () => `${RT.car.kw} kW`;
   const curveText = () => `Laden 10 → 80 % dauert damit ≈ ${nf0.format(tenToEighty())} min (an einer ausreichend starken Säule).`;
   function modelHint() {
@@ -2219,22 +2512,24 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   const badge = (cls, t) => `<span class="badge ${cls}">${t}</span>`;
   function renderRouteResult() {
     const el = $("rtResult"); if (!el) return;
+    syncTrip();
     if (RT.loading) { el.innerHTML = `<div class="callout"><div class="spin"></div><span>Route wird berechnet …</span></div>`; return; }
     if (RT.error) { el.innerHTML = `<div class="callout warn">${ICON_WARN}<span>${esc(RT.error)}</span></div>`; return; }
     if (!RT.routes.length || !RT.from || !RT.to) {
-      el.innerHTML = `<div class="callout"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>${RT.from || RT.to ? "Noch " + (RT.from ? "das Ziel" : "den Start") + " eingeben – oder auf die Karte tippen." : "Start und Ziel eingeben oder nacheinander auf die Karte tippen."}</span></div>`;
+      el.innerHTML = `<div class="callout"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>${RT.from || RT.to ? "Noch " + (RT.from ? "das Ziel" : "den Start") + " eingeben – oder auf die Karte tippen." : "Start und Ziel eingeben oder nacheinander auf die Karte tippen."}</span></div>${recentHtml()}`;
       return;
     }
     const fastestDrive = Math.min(...RT.routes.map(r => r.min)), fastestTotal = Math.min(...RT.plans.map(p => p.gap ? Infinity : p.total));
+    const cheapest = Math.min(...RT.plans.map(p => p.costAll && !p.gap && p.stops.length ? p.cost : Infinity));
     const cards = RT.routes.map((r, k) => { const p = RT.plans[k];
-      const flags = [r.min === fastestDrive ? "schnellste Fahrt" : "", RT.routes.length > 1 && p.total === fastestTotal && !p.gap ? "schnellste inkl. Laden" : ""].filter(Boolean);
+      const flags = [r.min === fastestDrive ? "schnellste Fahrt" : "", RT.routes.length > 1 && p.total === fastestTotal && !p.gap ? "schnellste inkl. Laden" : "", RT.routes.length > 1 && p.costAll && p.stops.length && p.cost === cheapest ? "günstigste" : ""].filter(Boolean);
       return `<button type="button" class="rcard${k === RT.sel ? " on" : ""}" data-rt="${k}"><span class="t">${RT.routes.length > 1 ? `Route ${k + 1}` : "Route"}${r.label ? " · über " + esc(r.label) : ""}</span><span class="v">${p.gap ? "–" : durText(p.total)}</span>
-        <span class="s">${nf0.format(r.km)} km · ${durText(r.min)} Fahrt · ${p.gap ? "Ladelücke" : p.stops.length ? `${p.stops.length} Ladestopp${p.stops.length > 1 ? "s" : ""}, ${durText(p.chargeMin)} laden` : "ohne Ladestopp"}${flags.length ? ` · <span class="flag">${flags.join(" · ")}</span>` : ""}</span></button>`; }).join("");
+        <span class="s">${nf0.format(r.km)} km · ${durText(r.min)} Fahrt · ${p.gap ? "Ladelücke" : p.stops.length ? `${p.stops.length} Ladestopp${p.stops.length > 1 ? "s" : ""}, ${durText(p.chargeMin)} laden${p.costAll ? `, ≈ ${eur(p.cost)}` : ""}` : "ohne Ladestopp"}${r.detourOf ? " · umfährt die Sperrung" : ""}${flags.length ? ` · <span class="flag">${flags.join(" · ")}</span>` : ""}</span></button>`; }).join("");
     const r = RT.routes[RT.sel], p = RT.plans[RT.sel], car = RT.car, now = Date.now();
     const nPriced = p.stops.filter(s => s.price.cost != null).length;
     const kpi = (l, v, d) => `<div class="kpi"><span class="k">${l}</span><span class="v">${v}</span><span class="d">${d}</span></div>`;
     const kpis = `<div class="kpis">${kpi("Ankunft", p.gap ? "–" : timeText(p.eta), p.gap ? "Ziel so nicht erreichbar" : `mit ${nf0.format(p.arrive * 100)} % Akku`)}${kpi("Unterwegs", p.gap ? "–" : durText(p.total), `${durText(p.drive)} Fahrt${p.traffic >= 1 ? ` (davon ${durText(p.traffic)} Stau)` : ""}${p.stops.length ? ` + ${durText(p.chargeMin)} Laden` : ""}`)}
-      ${kpi("Ladestopps", String(p.stops.length), `${nf0.format(p.kwh)} kWh nachladen`)}${kpi("Ladekosten", !p.stops.length || !nPriced ? "–" : "≈ " + eur(p.cost), !p.stops.length ? "kein Laden nötig" : !nPriced ? "Preise der Stopps unbekannt" : p.costAll ? "Ad-hoc-Preise, ohne Abo" : `nur ${nPriced} von ${p.stops.length} Stopps mit Preis`)}</div>`;
+      ${kpi("Ladestopps", String(p.stops.length), `${nf0.format(p.kwh)} kWh nachladen`)}${kpi("Ladekosten", !p.stops.length || !nPriced ? "–" : "≈ " + eur(p.cost), !p.stops.length ? "kein Laden nötig" : !nPriced ? "Preise der Stopps unbekannt" : p.costAll ? (p.stops.some(s => s.price.card) ? "mit deinen Karten, ohne Grundgebühr" : "Ad-hoc-Preise, ohne Abo") : `nur ${nPriced} von ${p.stops.length} Stopps mit Preis`)}</div>`;
     const stopHtml = (s, n) => {
       const e = s.e, liveTxt = e.free + e.occ + e.down ? badge(e.free ? "good" : e.occ ? "warn" : "bad", `${nowWord()} ${e.free} von ${e.pts.length} frei`) : badge("", "kein Live-Status");
       const ch = s.av.p == null ? "" : badge(s.av.p >= 0.8 ? "good" : s.av.p >= 0.5 ? "warn" : "bad", `bei Ankunft ${chanceText(s.av.p)} frei`);
@@ -2255,7 +2550,9 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
     const gap = p.gap ? `<li><span class="dot w">!</span><div class="callout warn">${ICON_WARN}<span>Zwischen km ${nf0.format(p.gap.from)} und ${nf0.format(p.gap.to)} gibt es keine passende Ladestation höchstens ${car.detour} km neben der Route. Mehr Umweg erlauben, „Ladesäulen ab“ senken oder mit vollerem Akku starten.</span></div></li>` : "";
     el.innerHTML = `${RT.routes.length > 1 ? `<div class="sect"><div class="sect-h"><h3>Routen</h3><span class="hint">Zeit inkl. Laden</span></div><div class="rcards">${cards}</div></div>` : ""}
       ${staleNote()}
+      ${closureNote(r, p)}
       ${kpis}
+      ${tipHtml(p)}
       ${conditionsHtml(r, p)}
       <div class="sect"><div class="sect-h"><h3>Fahrplan${RT.routes.length > 1 ? ` · Route ${RT.sel + 1}` : ""}</h3>${(RT.fixed[RT.sel] || []).length ? `<button type="button" class="btn" id="rtReset" style="padding:3px 9px;font-size:12px">Vorschlag wiederherstellen</button>` : `<span class="hint">${nf0.format(r.km)} km</span>`}</div>
       <ol class="tl">
@@ -2264,7 +2561,17 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
         ${p.gap ? "" : `<li><span class="dot b">B</span><div><div class="h"><b>${esc(RT.to.name)}</b><span class="time">${timeText(p.eta)}</span></div><span class="s">Ankunft mit ${nf0.format(p.arrive * 100)} % Akku</span></div></li>`}
       </ol></div>
       ${p.gap ? "" : navLinks(p)}
-      <p class="hint">Fahrzeit laut OpenStreetMap-Routing; Verkehr: aktuelle Meldungen der Autobahn GmbH (nur Autobahnen, gemeldete Verzögerungen zählen voll in der ersten Stunde und laufen bis 3 h aus). Wetter: Open-Meteo-Vorhersage zur erwarteten Uhrzeit; Kälte, Nässe, Schnee und Gegenwind erhöhen den Verbrauch (Schätzung). Steigungen: Höhendaten vom Valhalla-Server von FOSSGIS, Gewicht grob aus der Akkugröße; Brücken und Tunnel kennt das Geländemodell nicht. Ladezeit geschätzt über eine typische Ladekurve (ab etwa 50 % deutlich langsamer), bei Modellen auf die Ladezeit 10 → 80 % laut EV Database abgestimmt; die Säule begrenzt zusätzlich. Chance auf freien Platz: kurzfristig Live-Status, später Prognose aus der gemessenen Auslastung. Umweg geschätzt (Luftlinie × ${nf1.format(DETOUR)}). Reihenfolge der Vorschläge: möglichst weit kommen, freier Platz, Ladeleistung, dann Umweg und Preis.</p>`;
+      <p class="hint">Fahrzeit laut OpenStreetMap-Routing; Verkehr: aktuelle Meldungen der Autobahn GmbH (nur Autobahnen, gemeldete Verzögerungen zählen voll in der ersten Stunde und laufen bis 3 h aus). Wetter: Open-Meteo-Vorhersage zur erwarteten Uhrzeit; Kälte, Nässe, Schnee und Gegenwind erhöhen den Verbrauch (Schätzung). Steigungen und Umfahrungen: Valhalla-Server von FOSSGIS, Gewicht grob aus der Akkugröße; Brücken und Tunnel kennt das Geländemodell nicht. Ladezeit geschätzt über eine typische Ladekurve (ab etwa 50 % deutlich langsamer), bei Modellen auf die Ladezeit 10 → 80 % laut EV Database abgestimmt; die Säule begrenzt zusätzlich. Chance auf freien Platz: kurzfristig Live-Status, später Prognose aus der gemessenen Auslastung. Umweg geschätzt (Luftlinie × ${nf1.format(DETOUR)}). Reihenfolge der Vorschläge: möglichst weit kommen, freier Platz, Ladeleistung, dann Umweg und Preis.</p>`;
+  }
+  function tipHtml(p) {
+    const x = p.gap ? null : cardTip(p);
+    return x ? `<div class="callout"><span><b>Spartipp:</b> Mit ${esc(cardName(x.t))} (${x.t.fee ? eur(x.t.fee) + "/Monat" : "ohne Grundgebühr"}) würden dieselben Stopps ${x.t.fee ? "nach Abzug einer Monatsgebühr " : ""}rund ${nf0.format(x.save)} € weniger kosten. <button type="button" class="linkish" id="rtTipCards">Ladekarten auswählen</button></span></div>` : "";
+  }
+  function closureNote(r) {
+    const cl = closuresOf(r); if (RT.avoid === "loading") return `<div class="callout"><div class="spin"></div><span>Umfahrung wird berechnet …</span></div>`;
+    if (!cl.length) return "";
+    const x = cl[0], more = cl.length > 1 ? ` und ${cl.length - 1} weitere` : "";
+    return `<div class="callout warn">${ICON_WARN}<span><b>${esc(x.what)} auf der ${esc(x.road.replace(/^A/, "A "))}</b> bei km ${nf0.format(x.at)}${more}. ${RT.avoid === "error" ? "Es wurde keine Umfahrung gefunden, oder der Routenservice ist nicht erreichbar." : `<button type="button" class="linkish" id="rtAvoid">Umfahrung berechnen</button>`}</span></div>`;
   }
   function staleNote() {
     if (!isStale() || /simul/i.test(D.meta.source)) return "";
@@ -2273,16 +2580,22 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   const chanceText = p => p >= 0.95 ? "sehr wahrscheinlich" : `${nf0.format(Math.round(p * 20) * 5)} % Chance`;
   const ICON_WARN = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 20h20z"/><path d="M12 10v4"/><circle cx="12" cy="17" r=".8" fill="currentColor"/></svg>`;
   let replanRaf = 0;
-  function replan() { saveCar(); cancelAnimationFrame(replanRaf); replanRaf = requestAnimationFrame(() => { if (RT.routes.length) planAll(); renderRouteResult(); drawMap(); }); }
+  function replan() { saveCar(); cancelAnimationFrame(replanRaf); replanRaf = requestAnimationFrame(() => { if (RT.routes.length) { planAll(); if (RT.repick) RT.sel = bestRoute(); } RT.repick = false; renderRouteResult(); drawMap(); }); }
   function routeClick(t) {
     if (t.dataset.car) { const x = CARS.find(c => c.id === t.dataset.car); Object.assign(RT.car, { preset: x.id, model: "", s: 1, bat: x.bat, cons: x.cons, kw: x.kw }); RT.fixed = RT.routes.map(() => []); renderPane(); replan(); return true; }
     if (t.dataset.plug) { RT.car.plug = t.dataset.plug; RT.fixed = RT.routes.map(() => []); renderPane(); replan(); return true; }
     if (t.dataset.minkw != null) { RT.car.minKw = +t.dataset.minkw; RT.fixed = RT.routes.map(() => []); renderPane(); replan(); return true; }
     if (t.dataset.dep) { const v = t.dataset.dep;
       setDepart(v === "now" ? null : v === "tom" ? nextMorning().ms : Date.now() + +v * 60000); return true; }
+    if (t.dataset.goal) { RT.goal = t.dataset.goal; mem.set("goal", RT.goal); RT.fixed = RT.routes.map(() => []); $("rtGoal").innerHTML = goalHtml(); document.querySelector(`[data-goal="${RT.goal}"]`)?.focus(); RT.repick = true; replan(); return true; }
+    if (t.id === "rtTipCards") { RT.formOpen = true; syncTrip(); $("rtCards").open = true; $("rtCards").scrollIntoView({ block: "nearest" }); return true; }
+    if (t.id === "rtAvoid") { avoidClosures(); return true; }
+    if (t.id === "rtEdit") { RT.formOpen = !RT.formOpen; syncTrip(); $("rtEdit").focus(); return true; }
+    if (t.dataset.recent) { const r = recentRoutes()[+t.dataset.recent]; if (r) { RT.from = r.from; RT.to = r.to; $("rtFrom").value = r.from.name; $("rtTo").value = r.to.name; fetchRoutes(); } return true; }
+    if (t.id === "rtForget") { mem.set("routes", []); renderRouteResult(); return true; }
     if (t.id === "rtShare") { copyShare(t); return true; }
     if (t.dataset.cond) { const k = { weather: "useWeather", traffic: "useTraffic", hills: "useHills" }[t.dataset.cond]; RT[k] = !RT[k]; replan(); return true; }
-    if (t.dataset.rt) { RT.sel = +t.dataset.rt; renderRouteResult(); drawMap(); return true; }
+    if (t.dataset.rt) { RT.sel = +t.dataset.rt; RT.avoid = RT.avoid === "loading" ? RT.avoid : ""; renderRouteResult(); drawMap(); return true; }
     if (t.dataset.alts) { const n = +t.dataset.alt, p = RT.plans[RT.sel]; RT.fixed[RT.sel] = [...p.stops.slice(0, n).map(s => s.e.s), +t.dataset.alts]; replan(); return true; }
     if (t.dataset.sug) { choosePlace(+t.dataset.sug); return true; }
     if (t.id === "rtReset") { RT.fixed[RT.sel] = []; replan(); return true; }
@@ -2300,6 +2613,7 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
                     rtDet: ["detour", () => `${RT.car.detour} km`], rtRes: ["reserve", () => `${RT.car.reserve} %`], rtTgt: ["target", () => `${RT.car.target} %`] };
   function routeInput(e) {
     const id = e.target.id;
+    if (e.target.dataset.card) { if (e.type === "change") { toggleCard(e.target.dataset.card); RT.cardsOpen = true; RT.repick = RT.goal === "cheap"; $("rtCards").querySelector("summary").textContent = cardsSummary(); replan(); if (state.station >= 0) renderDetail(); } return true; }
     if (id === "rtFrom" || id === "rtTo") { placeInput(id === "rtFrom" ? "from" : "to", e.target.value); return true; }
     if (id === "rtDep") { if (e.type === "change" || e.target.value.length === 16) { const ms = new Date(e.target.value).getTime(); if (Number.isFinite(ms)) setDepart(ms); } return true; }
     const sl = SLIDERS[id]; if (!sl) return false;
@@ -2378,7 +2692,13 @@ const AFIR_B64 = "__AFIR_DATA_B64__";
   const onTheme = () => { readColors(); renderPane(); if (state.station >= 0) renderDetail(); if (state.drawer) renderAnalysis(); drawMap(); };
   matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", onTheme);
   new MutationObserver(onTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-  window.__afir = { nextMorning, setDepart, shareUrl, routeFromHash, D, state, RT, planRoute, corridor, fetchRoutes, setPlace, view, mask, labStats, drawNow, forecast, buildHexes, applyFilters, priceInfo, shortPrice, openStation, stPoints, get osmOK() { return osmOK; } };
+  // Gespeicherter Stand wurde sofort gezeigt: jetzt nachsehen, ob es neuere Daten gibt
+  function toast(html) { const el = $("toast"); el.innerHTML = html + '<button type="button" class="xbtn" id="toastX" aria-label="Schließen">×</button>'; el.hidden = false; $("toastX").onclick = () => { el.hidden = true; }; }
+  if (dataSaved) loadData().then(t => { if (t !== B64) { toast('<span>Neue Live-Daten sind da.</span><button type="button" class="btn" id="toastGo">Jetzt anzeigen</button>'); $("toastGo").onclick = () => {
+      const h = RT.from && RT.to ? shareUrl() : ""; if (h) location.hash = h.slice(h.indexOf("#")); location.reload(); }; } B64 = ""; }).catch(() => { if (!navigator.onLine) toast("<span>Offline – gezeigt wird der zuletzt gespeicherte Stand.</span>"); });
+  else B64 = "";
+  if (SPLIT && "serviceWorker" in navigator && isSecureContext) navigator.serviceWorker.register("sw.js").catch(() => { /* ohne Installation und Offline-Betrieb weiter */ });
+  window.__afir = { nextMorning, setDepart, shareUrl, routeFromHash, D, state, RT, planRoute, planAll, closuresOf, avoidClosures, availability, availProb, downProb, stopPrice, myCards, favs, corridor, fetchRoutes, setPlace, view, mask, labStats, drawNow, forecast, buildHexes, applyFilters, priceInfo, shortPrice, openStation, stPoints, get osmOK() { return osmOK; } };
   routeFromHash();                                   // geteilter Routen-Link?
 })();
 </script>
