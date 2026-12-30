@@ -1,82 +1,84 @@
 <div align="center">
 
-<a href="https://jodo1208.github.io/afir-ladesessions-explorer/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/laden-still.svg"><img src="docs/laden.svg" width="100%" alt="Deutschlandkarte, auf der von 2010 bis 2026 nach und nach 214.453 öffentliche Ladepunkte aus dem Register aufleuchten"></picture></a>
+<a href="https://jodo1208.github.io/afir-ladesessions-explorer/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/laden-still.svg"><img src="docs/laden.svg" width="100%" alt="Map of Germany on which 214,453 public charging points from the official register light up year by year from 2010 to 2026"></picture></a>
 
-# Ladesession-Explorer
+# Charging Session Explorer
 
-**Welche Säule ist frei, was kostet sie mit meiner Karte, und wo fehlen noch welche?**
+**Which charging point is available, what does it cost with my card, and where are more needed?**
 
-### [▶ Karte öffnen](https://jodo1208.github.io/afir-ladesessions-explorer/)
+### [▶ Open the map](https://jodo1208.github.io/afir-ladesessions-explorer/)
 
-[Funktionen](#das-steckt-drin) · [Daten](#woher-die-daten-kommen) · [Technik](#wie-die-seite-entsteht) · [Quellen](#quellen-und-lizenzen)
+<sub>The map itself is in German and titled "Ladesession-Explorer".</sub>
+
+[Features](#features) · [Data](#where-the-data-comes-from) · [Technology](#how-the-page-is-built) · [Sources](#sources-and-licenses)
 
 </div>
 
-Deutschland hat mehr als 200.000 öffentliche Ladepunkte, und die Preise hängen von Betreiber und Ladekarte ab. Diese Karte legt alles übereinander: rund 253.000 Ladepunkte aus zwei Quellen, dazu gemeldeter Status, Preise und eine Prognose, ob bei deiner Ankunft noch ein Platz frei ist.
+Germany has more than 200,000 public charging points, and prices depend on the operator and the charging card. This map brings everything together: around 253,000 charging points from two sources, reported status, prices and a forecast of whether a charging point will still be available when you arrive.
 
-## Einmal quer durchs Land, möglichst günstig
+## Plan a cost-efficient route across Germany
 
-<img src="docs/route.webp" width="100%" alt="Aufnahme aus der Karte: Für München nach Hamburg erscheinen zwei Routen mit Ladestopps, Fahrzeit und geschätzten Ladekosten">
+<img src="docs/route.webp" width="100%" alt="Recording from the map: two routes from Munich to Hamburg with charging stops, travel time and estimated charging costs">
 
-Start und Ziel eingeben, Auto wählen, fertig. Der Planer sucht Schnelllader direkt an der Strecke und rechnet Ladekurve, Wetter, Steigungen und deine Ladekarten mit ein. Du entscheidest, ob es schnell, günstig oder mit wenigen Stopps gehen soll.
+Enter a start and destination, choose your car, and you are ready to go. The planner finds fast chargers close to the route and takes the charging curve, weather, gradients and your charging cards into account. You decide whether to prioritize speed, cost or fewer stops.
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/umkreis.webp" width="100%" alt="Aufnahme aus der Karte: Umkreis um Stuttgart mit einer Rangliste der Ladeeinrichtungen nach Chance auf einen freien Platz">
-      <h3>Finde ich dort einen Platz?</h3>
-      Ort, Wochentag und Uhrzeit wählen. Die Rangliste zeigt, wo die Chance auf einen freien Platz am größten ist und was das Laden kostet.
+      <img src="docs/umkreis.webp" width="100%" alt="Recording from the map: area around Stuttgart with charging sites ranked by the likelihood of finding an available charging point">
+      <h3>Will a charging point be available?</h3>
+      Choose a location, day and time. The ranking shows where you are most likely to find an available charging point and what charging costs there.
     </td>
     <td width="50%" valign="top">
-      <img src="docs/luecken.webp" width="100%" alt="Aufnahme aus der Karte: Sechseck-Raster über Deutschland, umgeschaltet zwischen Auslastung, Ladepunkten und Weg zum nächsten Schnelllader">
-      <h3>Wo fehlen Schnelllader?</h3>
-      Ein Sechseck-Raster zeigt Auslastung, Dichte und den Weg zum nächsten Schnelllader, umschaltbar von 5 bis 20 km.
+      <img src="docs/luecken.webp" width="100%" alt="Recording from the map: hexagonal grid across Germany, switching between utilization, charging points and distance to the nearest fast charger">
+      <h3>Where are fast chargers missing?</h3>
+      A hexagonal grid shows utilization, density and the distance to the nearest fast charger, with cell sizes from 5 to 20 km.
     </td>
   </tr>
 </table>
 
-## Das steckt drin
+## Features
 
-| Bereich | Was er zeigt |
+| Section | What it shows |
 |---|---|
-| **Überblick** | Kennzahlen und die am stärksten ausgelasteten Standorte im Kartenausschnitt |
-| **Route** | Ladestopps mit Ladezeit, Kosten und Alternativen, dazu Wetter, Verkehr und Steigungen |
-| **Prognose** | Chance auf einen freien Platz nach Ort, Wochentag und Uhrzeit |
-| **Lücken** | Auslastung, Dichte und Weg zum nächsten Schnelllader im Raster |
-| **Betreiber** | Vergleich nach Größe, Auslastung, Leistung und Zuverlässigkeit |
-| **Analyse** | Wochenprofil, Dauer der Ladevorgänge und das Regel-Labor, in dem du die Erkennungsregeln selbst verstellst |
+| **Overview** (Überblick) | Key figures and the busiest sites in the visible map area |
+| **Route** | Charging stops with charging time, cost and alternatives, plus weather, traffic and gradients |
+| **Forecast** (Prognose) | Likelihood of finding an available charging point by location, day and time |
+| **Gaps** (Lücken) | Utilization, density and distance to the nearest fast charger on a grid |
+| **Operators** (Betreiber) | Comparison by size, utilization, power and reliability |
+| **Analysis** (Analyse) | Weekly profile, duration of charging sessions and the rule lab, where you can adjust the detection rules yourself |
 
-Läuft am Rechner und am Handy, hell und dunkel, und lässt sich als App installieren.
+Works on desktop and mobile, in light and dark mode, and can be installed as an app.
 
-## Woher die Daten kommen
+## Where the data comes from
 
-> **Hinweis:** Standorte und Statusdaten sind echt. Status und Ad-hoc-Preise kommen aus der offenen
-> Datenbank OCPDB von MobiData BW, aber nicht jeder Ladepunkt meldet seinen Status. Ladevorgänge und
-> Auslastung werden aus den Statuswechseln abgeleitet, die Prognose ist eine Schätzung. Wie alt die
-> Daten sind, steht auf der Seite. Es bleibt ein Prototyp.
+> **Note:** Locations and status data are real. Status and ad hoc prices come from OCPDB, the open
+> database of MobiData BW, but not every charging point reports its status. Charging sessions and
+> utilization are derived from the status changes, and the forecast is an estimate. The page shows
+> how old the data is. It remains a prototype.
 
-Ein Ladevorgang ist hier ein Wechsel von **frei** zu **belegt** und zurück an einem Ladepunkt. Personenbezug gibt es dabei keinen, die Daten enthalten nur den Status der Säule.
+A charging session is defined here as a change from **available** to **occupied** and back at a charging point. No personal data is involved: the data contains only the status of the charging point.
 
-## Wie die Seite entsteht
+## How the page is built
 
 ```mermaid
 flowchart LR
-  A["Ladesäulenregister<br>Bundesnetzagentur"] --> C["Datenbank"]
-  B["Status und Preise<br>MobiData BW"] --> C
-  C --> D["Ladevorgänge erkennen<br>Python"]
-  D --> E["Karte bauen"]
+  A["Charging station register<br>Federal Network Agency"] --> C["Database"]
+  B["Status and prices<br>MobiData BW"] --> C
+  C --> D["Detect charging sessions<br>Python"]
+  D --> E["Build the map"]
   E --> F["GitHub Pages"]
 ```
 
-Die Seite kommt ohne eigenen Server aus: Eine schlanke `index.html` lädt die gepackten Daten beim Öffnen nach und rechnet den Rest im Browser. Erzeugt wird sie automatisch aus einem separaten Projekt, dieses Repository enthält nur die fertige Webseite.
+The page does not need a server of its own: a lightweight `index.html` loads the compressed data when it is opened and calculates the rest in the browser. It is generated automatically by a separate project, and this repository contains only the finished web page.
 
-## Quellen und Lizenzen
+## Sources and licenses
 
-* Standorte: Ladesäulenregister der Bundesnetzagentur, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/),
-  Namensnennung „Bundesnetzagentur.de“
-* Live-Status und Preise: [MobiData BW](https://www.mobidata-bw.de/) (OCPDB), CC BY 4.0 / CC0
-* Kartenkacheln: © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende
-  (Nutzung gemäß [Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/))
-* Übersichtskarte: [Natural Earth](https://www.naturalearthdata.com) (gemeinfrei)
-* Routenplanung: OSRM, [Photon](https://photon.komoot.io) und [FOSSGIS](https://www.fossgis.de) auf Basis von OpenStreetMap,
-  Wetter von [Open-Meteo](https://open-meteo.com), Verkehr von der [Autobahn GmbH](https://verkehr.autobahn.de)
+* Locations: charging station register (Ladesäulenregister) of the German Federal Network Agency,
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), attribution "Bundesnetzagentur.de"
+* Live status and prices: [MobiData BW](https://www.mobidata-bw.de/) (OCPDB), CC BY 4.0 / CC0
+* Map tiles: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors
+  (used in accordance with the [Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/))
+* Overview map: [Natural Earth](https://www.naturalearthdata.com) (public domain)
+* Route planning: OSRM, [Photon](https://photon.komoot.io) and [FOSSGIS](https://www.fossgis.de), based on OpenStreetMap;
+  weather from [Open-Meteo](https://open-meteo.com); traffic from [Autobahn GmbH](https://verkehr.autobahn.de)
